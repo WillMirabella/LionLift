@@ -1,5 +1,6 @@
 
 import { useState } from "react";
+import { router } from "expo-router";
 import { View, StyleSheet, Text } from "react-native";
 import { colors } from "../../constants/colors";
 import { shadowStyles } from "../../constants/shadow";
@@ -10,11 +11,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../../components/schedule/complex-schedule";
+import IconButton from "../../components/buttons/icon-button";
 
+function handleSignOut(){
+  router.replace({
+    pathname: '../sign-in',
+  });
+}
+function handleSettings() {
+  router.push("../settings");
+}
 export default function ProfileScreen() {
   // Track the current carousel page
   const [activeIndex, setActiveIndex] = useState(0);
-
+  
   // Profile carousel cards
   const cards = [
     // Card 1: About
@@ -60,16 +70,28 @@ export default function ProfileScreen() {
         style={styles.screen}
         edges={["top", "left", "right"]}
       >
+        <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12}}>
+          <IconButton
+            icon="exit"
+            onPress={handleSignOut}
+          />
+          <IconButton
+            icon="settings"
+            onPress={handleSettings}
+          />
+        </View>
         {/* Profile Header */}
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            margin: 24,
+            marginBottom: 24,
+            marginHorizontal: 24,
           }}
         >
           <View style={styles.profilePicture} />
           <Text style={styles.heading}>Placeholder Name</Text>
+
         </View>
 
         {/* Carousel Stepper - TOP */}
