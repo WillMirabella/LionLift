@@ -47,6 +47,21 @@ def _no_real_email(monkeypatch):
     monkeypatch.delenv("GMAIL_APP_PASSWORD", raising=False)
 
 
+# No test may look up a real address either: the geocoder is swapped for a
+# fake that finds nothing, unless a test puts in its own
+@pytest.fixture(autouse=True)
+def _no_real_geocoding(monkeypatch):
+    class NoGeocoder:
+        def __init__(self, user_agent=None):
+            pass
+
+        def geocode(self, address):
+            return None
+
+    import services.location as location
+    monkeypatch.setattr(location, "Nominatim", NoGeocoder)
+
+
 # Opens a connection to the named database with the test settings
 def _connect(database):
     return psycopg2.connect(database=database, connect_timeout=3, **DB_SETTINGS)

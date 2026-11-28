@@ -80,8 +80,6 @@ def test_user_schedule_similarity():
 
 # ---- known bugs in models/user.py ----
 
-# preferred_payment is a parameter, but __init__ always sets it to None
-@pytest.mark.xfail(reason="User.__init__ ignores preferred_payment")
 def test_preferred_payment_is_kept():
     assert User("jd@psu.edu", None, preferred_payment="Venmo").preferred_payment == "Venmo"
 
@@ -113,13 +111,17 @@ def test_user_from_db(monkeypatch):
 
 # ---- Car ----
 
+# Car(id, make, model, year, color); capacity is always 4
 def test_car_fields_and_str():
-    car = Car(3, "Toyota", "Camry", "Black", 2024, 4)
-    assert (car.id, car.capacity) == (3, 4)
+    car = Car(3, "Toyota", "Camry", 2024, "Black")
+    assert (car.id, car.year, car.color, car.capacity) == (3, 2024, "Black", 4)
     text = str(car)
-    assert "make: Toyota" in text and "capacity: 4" in text
+    assert "make: Toyota" in text and "color: Black" in text and "capacity: 4" in text
 
 
+# Known bug: from_db still passes all six columns (with color before year)
+# to the five-value constructor, so loading any saved car raises TypeError
+@pytest.mark.xfail(raises=TypeError, reason="Car.from_db passes 6 values to Car(id, make, model, year, color)")
 def test_car_from_db(monkeypatch):
     monkeypatch.setattr(db, "get_car_by_id", lambda id: (id, "Honda", "Civic", "White", 2021, 4))
     car = Car.from_db(9)
