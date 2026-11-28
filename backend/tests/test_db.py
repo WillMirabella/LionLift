@@ -19,7 +19,7 @@ pytestmark = pytest.mark.db
 
 
 # Saves a user and returns it with its id set (see save_user in conftest.py)
-def new_user(email="jd@psu.edu", schedule=None, **changes):
+def new_user(email="jmb5521@psu.edu", schedule=None, **changes):
     from tests.conftest import _save_user
     return _save_user(email, schedule=schedule, **changes)[0]
 
@@ -60,7 +60,7 @@ def test_insert_and_get_user():
     user = new_user()
     row = row_dict(user.id)
     assert row["id"] == user.id
-    assert (row["email"], row["first_name"], row["last_name"], row["phone"]) == ("jd@psu.edu", "John", "Doe", "2155550100")
+    assert (row["email"], row["first_name"], row["last_name"], row["phone"]) == ("jmb5521@psu.edu", "Joseph", "Bennett", "2155550100")
     assert (row["street"], row["city"], row["state"], row["zip"]) == ("1 School Ln", "Abington", "PA", "19001")
     assert row["grad_year"] == 2028
 
@@ -100,10 +100,10 @@ def test_update_user_through_make_driver():
 # update_user changes the existing row instead of adding a new one
 def test_update_user_changes_the_same_row():
     user = new_user()
-    user.first_name, user.major = "Jane", "Biology"
+    user.first_name, user.major = "Hannah", "Biology"
     db.update_user(user)
     row = row_dict(user.id)
-    assert (row["first_name"], row["major"]) == ("Jane", "Biology")
+    assert (row["first_name"], row["major"]) == ("Hannah", "Biology")
     assert len(db.get_all_users()) == 1
 
 

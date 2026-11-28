@@ -48,7 +48,7 @@ def test_text_coordinates_are_used(client, monkeypatch, make_row):
     assert data[1]["id"] == 2 and data[1]["distance"] is None
 
 
-# With no sort given, results come back by last name: adams, Doe, Jones, Lee, Smith
+# With no sort given, results come back by last name: alvarez, Bennett, Johnson, Kowalski, Sullivan
 @pytest.mark.parametrize("query, expected", [
     ("?gender=female", [5, 3]),
     ("?gender=male&gender=female", [5, 1, 3, 2]),

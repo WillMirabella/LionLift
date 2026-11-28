@@ -22,7 +22,7 @@ class FoundGeocoder:
 
 
 def profile(email="abc123@psu.edu", **changes):
-    body = {"email": email, "first_name": "Jane", "last_name": "Doe", "major": "Biology",
+    body = {"email": email, "first_name": "Hannah", "last_name": "Okafor", "major": "Biology",
             "graduation_year": "2027", "description": "hi", "street": "1600 Woodland Rd",
             "city": "Abington", "state": "PA", "zip_code": "19001", "schedule": None, "driver": "false"}
     body.update(changes)
@@ -54,7 +54,7 @@ def test_fills_in_the_new_account(client, monkeypatch):
     response = client.post(URL, json=profile())
     assert response.status_code == 201
     row = row_for("abc123@psu.edu")
-    assert (row["first_name"], row["last_name"], row["major"], row["grad_year"]) == ("Jane", "Doe", "Biology", 2027)
+    assert (row["first_name"], row["last_name"], row["major"], row["grad_year"]) == ("Hannah", "Okafor", "Biology", 2027)
     assert (row["street"], row["city"], row["state"], row["zip"]) == ("1600 Woodland Rd", "Abington", "PA", "19001")
     assert (float(row["latitude"]), float(row["longitude"])) == (40.1175, -75.1091)
     assert len(db.get_all_users()) == 1
@@ -96,7 +96,7 @@ def test_unknown_address_has_no_location(client):
 @pytest.mark.xfail(reason="update-user doesn't require a login token")
 def test_update_needs_a_login(client):
     client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
-    assert client.post(URL, json=profile(first_name="Mallory")).status_code == 401
+    assert client.post(URL, json=profile(first_name="Kevin")).status_code == 401
 
 
 @pytest.mark.db

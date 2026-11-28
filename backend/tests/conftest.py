@@ -104,7 +104,7 @@ def _database_for_db_tests(request):
 
 
 # Builds a row in the same column order as the users table
-def _make_row(id, first="Test", last="User", gender=None, grad_year=None, major=None,
+def _make_row(id, first="Taylor", last="Morgan", gender=None, grad_year=None, major=None,
              payment=None, car_id=None, phone="5550000000", email=None, schedule=None,
              street="1 Test Ln", description="test", latitude=None, longitude=None):
     values = {
@@ -117,7 +117,7 @@ def _make_row(id, first="Test", last="User", gender=None, grad_year=None, major=
     return tuple(values[column] for column in USER_COLUMNS)
 
 
-# Gives tests the row builder, e.g. make_row(1, "John", "Doe", grad_year=2028)
+# Gives tests the row builder, e.g. make_row(1, "Joseph", "Bennett", grad_year=2028)
 @pytest.fixture
 def make_row():
     return _make_row
@@ -128,11 +128,11 @@ def make_row():
 def sample_rows():
     make_row = _make_row
     return [
-        make_row(1, "John", "Doe", "male", 2028, "Computer Science", "Cash", car_id=1),
-        make_row(2, "Bob", "Smith", "Male", 2027, "Biology", "Venmo"),
-        make_row(3, "Alice", "Jones", "female", 2028, "computer science", "venmo", car_id=2),
-        make_row(4, "Dana", "Lee"),
-        make_row(5, "erin", "adams", "female", 2026, "Nursing", "Zelle"),
+        make_row(1, "Joseph", "Bennett", "male", 2028, "Computer Science", "Cash", car_id=1),
+        make_row(2, "Brandon", "Sullivan", "Male", 2027, "Biology", "Venmo"),
+        make_row(3, "Abigail", "Johnson", "female", 2028, "computer science", "venmo", car_id=2),
+        make_row(4, "Danielle", "Kowalski"),
+        make_row(5, "elena", "alvarez", "female", 2026, "Nursing", "Zelle"),
     ]
 
 
@@ -146,9 +146,9 @@ def client():
 
 # Builds a User with every field filled in, in the order User() takes them.
 # User doesn't save itself; call save_user to put it in the database.
-def _build_user(email="jd@psu.edu", password=None, **changes):
+def _build_user(email="jmb5521@psu.edu", password=None, **changes):
     from models.user import User
-    fields = dict(first_name="John", last_name="Doe", phone="2155550100", gender="male",
+    fields = dict(first_name="Joseph", last_name="Bennett", phone="2155550100", gender="male",
                   description="hi", grad_year=2028, major="Computer Science", street="1 School Ln",
                   city="Abington", state="PA", zip="19001", latitude=40.1175, longitude=-75.1091,
                   schedule=None)
@@ -163,7 +163,7 @@ def build_user():
 
 # Saves a user and returns (user, id). to_db returns the new id but doesn't
 # set user.id, so the id is set here for the tests that need it.
-def _save_user(email="jd@psu.edu", **changes):
+def _save_user(email="jmb5521@psu.edu", **changes):
     user = _build_user(email, **changes)
     user.id = user.to_db()
     return user, user.id

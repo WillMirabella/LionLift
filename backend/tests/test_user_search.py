@@ -27,11 +27,11 @@ def make_user(id, first, last, gender=None, grad_year=None, major=None, payment=
 
 
 USERS = [
-    make_user(1, "John", "Doe", "male", 2028, "Computer Science", "Cash", 1, PHILLY),
-    make_user(2, "Bob", "Smith", "Male", 2027, "Biology", "Venmo", None, NYC),
-    make_user(3, "Alice", "Jones", "female", 2028, "computer science", "venmo", 2, ABINGTON),
-    make_user(4, "Dana", "Lee"),
-    make_user(5, "erin", "adams", "female", 2026, "Nursing", "Zelle", None, (40.2, -75.1)),
+    make_user(1, "Joseph", "Bennett", "male", 2028, "Computer Science", "Cash", 1, PHILLY),
+    make_user(2, "Brandon", "Sullivan", "Male", 2027, "Biology", "Venmo", None, NYC),
+    make_user(3, "Abigail", "Johnson", "female", 2028, "computer science", "venmo", 2, ABINGTON),
+    make_user(4, "Danielle", "Kowalski"),
+    make_user(5, "elena", "alvarez", "female", 2026, "Nursing", "Zelle", None, (40.2, -75.1)),
 ]
 
 
@@ -124,7 +124,7 @@ def test_distance_symmetric():
     ({"role": "driver"}, [1, 3]),
     ({"role": "Rider"}, [2, 4, 5]),
     ({"name": "jo"}, [1, 3]),
-    ({"name": "ERIN ADA"}, [5]),
+    ({"name": "ELENA ALV"}, [5]),
     ({"name": "zzz"}, []),
     ({"exclude_ids": [1, 3]}, [2, 4, 5]),
     ({"origin": ABINGTON, "max_distance": 15}, [1, 3, 5]),
