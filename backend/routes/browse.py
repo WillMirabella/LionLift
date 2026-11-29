@@ -1,8 +1,10 @@
 from flask import Blueprint, jsonify, request
 
 import db
+from schedule_similarity import parse_schedule, schedule_similarity
+from signed_in import current_user
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
-                         user_location)
+                         user_distance, user_location)
 
 # Blueprint for browsing users, with filtering and sorting. It shares the
 # /api/users prefix with routes/users.py but lives in its own file.
@@ -19,6 +21,28 @@ PRIVATE_FIELDS = ("password", "phone", "email", "street", "zip")
 @browse_bp.errorhandler(UsersTableOutOfDate)
 def users_table_out_of_date(error):
     return jsonify({"error": str(error)}), 500
+
+
+# How well two users' schedules line up for sharing rides, as a whole
+# percentage. None if either schedule can't be read, or if either person
+# hasn't entered any days yet, since there is nothing to compare.
+def _match_percent(viewer, user):
+    try:
+        if not any(parse_schedule(viewer.get("schedule"))) or not any(parse_schedule(user.get("schedule"))):
+            return None
+        return round(schedule_similarity(viewer.get("schedule"), user.get("schedule")))
+    except ValueError:
+        return None
+
+
+# The user's schedule as one [arrival, departure] pair in hours per weekday,
+# or None for days off, so the app can draw it without parsing database text.
+# None when the stored schedule can't be read.
+def _schedule_hours(user):
+    try:
+        return [None if day is None else list(day) for day in parse_schedule(user.get("schedule"))]
+    except ValueError:
+        return None
 
 
 # Copy of a user with their location snapped to about a mile. Distances are
@@ -116,6 +140,14 @@ def browse_users():
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
 
+    # A signed-in user doesn't see themselves, and distances default to
+    # their own location when lat and lon aren't given
+    viewer = current_user()
+    if viewer is not None:
+        filters["exclude_ids"] = (filters["exclude_ids"] or []) + [viewer["id"]]
+        if origin is None:
+            origin = user_location(viewer)
+
     # Outside the try, so a problem with the stored data is a server error (500),
     # not blamed on the request
     users = [_with_approximate_location(row_to_user(row)) for row in db.get_all_users()]
@@ -127,7 +159,61 @@ def browse_users():
         return jsonify({"error": str(error)}), 400
 
     for user in results:
+        # Schedule match is only known when the viewer is signed in
+        if viewer is not None:
+            user["match"] = _match_percent(viewer, user)
+        user["schedule_hours"] = _schedule_hours(user)
         for field in PRIVATE_FIELDS:
             user.pop(field, None)
 
     return jsonify(results)
+
+
+# Returns the signed-in user's own profile, everything except the password.
+# Needs the token from /api/auth/login in an Authorization: Bearer header.
+@browse_bp.get("/me")
+def my_profile():
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in to see your profile"}), 401
+    user.pop("password", None)
+    user["schedule_hours"] = _schedule_hours(user)
+    return jsonify(user)
+
+
+# The car a user drives as a dict, or None if they don't have one
+def _car(user):
+    if user.get("car_id") is None:
+        return None
+    row = db.get_car_by_id(user["car_id"])
+    if row is None:
+        return None
+    car_id, make, model, color, year, capacity = row
+    return {"make": make, "model": model, "color": color, "year": year, "capacity": capacity}
+
+
+# Returns one user's public profile, for the screen that opens when a user
+# card is tapped. It hides the same private fields as the browse list and
+# rounds the location the same way. Signed in, it also has the distance from
+# the viewer and how well their schedules match. Contact info is only given
+# out by POST /api/contacts/<id>, which records that it was asked for.
+@browse_bp.get("/<int:user_id>")
+def user_profile(user_id):
+    row = db.get_user_by_id(user_id)
+    if row is None:
+        return jsonify({"error": "User not found"}), 404
+
+    user = _with_approximate_location(row_to_user(row))
+    viewer = current_user()
+    if viewer is not None:
+        origin = user_location(viewer)
+        if origin is not None:
+            distance = user_distance(user, origin)
+            user["distance"] = None if distance is None else round(distance, 2)
+        user["match"] = _match_percent(viewer, user)
+    user["schedule_hours"] = _schedule_hours(user)
+    user["car"] = _car(user)
+
+    for field in PRIVATE_FIELDS:
+        user.pop(field, None)
+    return jsonify(user)
