@@ -4,7 +4,8 @@
  * in case they do not have one. Maybe the fallback should be on the user profile side.
  */
 
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, Text, Pressable } from "react-native";
+import { router } from "expo-router";
 import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
@@ -24,7 +25,19 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
   const isMapMode = mapMode ?? false;
 
   return (
-    <View style={styles(mapMode).card} accessibilityRole="button">
+    <Pressable 
+      style={styles(mapMode).card} 
+      accessibilityRole="button"
+      onPress={() => {
+        // navigate to the user profile page using expo router
+        router.navigate({
+          pathname: "/(app)/profile",
+          params: {
+            user: JSON.stringify(user),
+          },
+        });
+      }}
+    >
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
@@ -38,7 +51,7 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
         
         {expanded && <View style={styles(mapMode).map}></View>}
         
-    </View>
+    </Pressable>
   );
 }
 

@@ -63,7 +63,7 @@ export default function BrowseScreen() {
           contentContainerStyle={styles.content}
           data={users}
           renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item : User) => item.email}
         />
     </>
   );

@@ -10,10 +10,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../../components/schedule/complex-schedule";
+import { User } from "../../models/user";
+import { useLocalSearchParams } from 'expo-router';
 
 export default function ProfileScreen() {
   // Track the current carousel page
   const [activeIndex, setActiveIndex] = useState(0);
+  // reference: https://docs.expo.dev/router/reference/url-parameters/
+  //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
+  const { user } = useLocalSearchParams<{ user: string }>();
+  const { firstName, lastName, _phone, _email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
 
   // Profile carousel cards
   const cards = [
@@ -21,22 +27,17 @@ export default function ProfileScreen() {
     <View style={styles.card}>
       <View style={{ flex: 1 }}>
         <Text style={styles.heading}>About</Text>
-        <Text style={styles.subheading}>
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-          eiusmod tempor incididunt ut labore et dolore magna aliqua.
-          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do
-          eiusmod tempor incididunt ut labore et dolore magna aliqua.
-        </Text>
+        <Text style={styles.subheading}>{description || "No description available."}</Text>
       </View>
 
       <Divider />
 
       <View style={{ flex: 1 }}>
         <LabeledText label="Age" value="20" />
-        <LabeledText label="Gender" value="Male" />
-        <LabeledText label="Major" value="Computer Science" />
-        <LabeledText label="Graduation Year" value="2028" />
-        <LabeledText label="Preferred Payment" value="Venmo" />
+        <LabeledText label="Gender" value={gender || "N/A"} />
+        <LabeledText label="Major" value={major || "N/A"} />
+        <LabeledText label="Graduation Year" value={gradYear || "N/A"} />
+        <LabeledText label="Preferred Payment" value={preferredPayment || "N/A"} />
       </View>
     </View>,
 
@@ -69,7 +70,7 @@ export default function ProfileScreen() {
           }}
         >
           <View style={styles.profilePicture} />
-          <Text style={styles.heading}>Placeholder Name</Text>
+          <Text style={styles.heading}>{firstName} {lastName}</Text>
         </View>
 
         {/* Carousel Stepper - TOP */}
