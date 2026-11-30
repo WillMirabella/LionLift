@@ -79,6 +79,10 @@ export default function ProfileScreen() {
             icon="settings"
             onPress={handleSettings}
           />
+          <IconButton
+            icon="pencil"
+            onPress={handleSettings}
+          />
         </View>
         {/* Profile Header */}
         <View
