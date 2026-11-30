@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, request
 
 import db
-from user_search import approximate_location, parse_sort, row_to_user, search_users, user_location
+from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
+                         user_location)
 
 # Blueprint for browsing users, with filtering and sorting. It shares the
 # /api/users prefix with routes/users.py but lives in its own file.
@@ -10,6 +11,14 @@ browse_bp = Blueprint("browse", __name__, url_prefix="/api/users")
 # Fields left out of the browse list: the password hash, contact info, and the
 # parts of the address that pin down where someone lives (city and state stay)
 PRIVATE_FIELDS = ("password", "phone", "email", "street", "zip")
+
+
+# An out-of-date users table is a server problem (500), but the message says
+# exactly how to fix it, so it shows up in the app's error instead of as
+# values under the wrong names
+@browse_bp.errorhandler(UsersTableOutOfDate)
+def users_table_out_of_date(error):
+    return jsonify({"error": str(error)}), 500
 
 
 # Copy of a user with their location snapped to about a mile. Distances are
