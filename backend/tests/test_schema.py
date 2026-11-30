@@ -81,8 +81,8 @@ def test_coordinates_round_trip(lat, lng):
 
 
 def test_car_round_trip():
-    car = Car(None, "Toyota", "Corolla", "Silver", 2020, 5)
-    assert db.get_car_by_id(car.id)[1:] == ("Toyota", "Corolla", "Silver", 2020, 5)
+    car = Car(None, "Toyota", "Corolla", 2020, "Silver")
+    assert db.get_car_by_id(car.id)[1:] == ("Toyota", "Corolla", "Silver", 2020, 4)
 
 
 def test_contact_needs_both_users():
