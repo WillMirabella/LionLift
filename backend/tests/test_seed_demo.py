@@ -45,9 +45,17 @@ def test_sample_accounts_can_sign_in(client):
 def test_samples_show_in_browse(client):
     from schedule_similarity import parse_schedule
     seed_demo.seed("Demo2026!x")
-    users = client.get("/api/users/").get_json()
-    assert len(users) == len(seed_demo.SAMPLE_USERS)
+
+    # Browse needs a login, so sign in as one sample; a signed-in user may be
+    # left out of their own list, so only the other nine are required
+    viewer = seed_demo.SAMPLE_USERS[0]
+    token = client.post("/api/auth/login", json={"email": viewer["email"], "password": "Demo2026!x"}).get_json()["token"]
+    users = client.get("/api/users/", headers={"Authorization": f"Bearer {token}"}).get_json()
+    names = {(user["first_name"], user["last_name"]) for user in users}
+    others = {(sample["first_name"], sample["last_name"]) for sample in seed_demo.SAMPLE_USERS[1:]}
+    assert others <= names
     assert all(user["latitude"] is not None for user in users)
+
     for sample in seed_demo.SAMPLE_USERS:
         row = db.get_user_by_email(sample["email"])
         assert parse_schedule(row[10]) == [None if day is None else tuple(map(float, day)) for day in sample["schedule"]]
