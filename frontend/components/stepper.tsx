@@ -5,24 +5,26 @@ import { colors } from '../constants/colors';
 type Props = {
   step: number;
   steps: number;
+  dontFillPrevious?: boolean;
 };
 
-const Stepper = ({step,steps}: Props) => {
+const Stepper = ({step,steps,dontFillPrevious}: Props) => {
   const elements = [];
   for (let i = 1; i <= steps; i++) {
-    if(i<=step) elements.push(<Ionicons key={i} name="ellipse" size={16} color={colors.secondary}></Ionicons>);
+    if(!dontFillPrevious && i<=step) elements.push(<Ionicons key={i} name="ellipse" size={16} color={colors.secondary}></Ionicons>);
+    else if (dontFillPrevious && i==step) elements.push(<Ionicons key={i} name="ellipse" size={16} color={colors.secondary}></Ionicons>);
     else  elements.push(<Ionicons key={i} name="ellipse-outline" size={16} color={colors.secondary}></Ionicons>);
   }
 
-  return <View style={styles.container}>{elements}</View>;
+  return <View style={styles(dontFillPrevious).container}>{elements}</View>;
 }
 
 export default Stepper;
 
-const styles = StyleSheet.create({
+const styles = (dontFillPrevious: boolean | undefined) => StyleSheet.create({
   container: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 36,
+    marginTop: (dontFillPrevious ?? false) ? 0 : 36,
   },
 });
