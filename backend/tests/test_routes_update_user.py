@@ -29,6 +29,12 @@ def profile(email="abc123@psu.edu", **changes):
     return body
 
 
+# Creates the account and returns the sign-in header set-password gives back
+def new_account(client, email="abc123@psu.edu"):
+    response = client.post("/api/auth/set-password", json={"email": email, "password": "abc12345!"})
+    return {"Authorization": f"Bearer {response.get_json()['token']}"}
+
+
 def row_for(email):
     return dict(zip(USER_COLUMNS, db.get_user_by_email(email)))
 
@@ -50,8 +56,8 @@ def test_address_not_found_is_none():
 @pytest.mark.db
 def test_fills_in_the_new_account(client, monkeypatch):
     monkeypatch.setattr(location, "Nominatim", FoundGeocoder)
-    client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
-    response = client.post(URL, json=profile())
+    headers = new_account(client)
+    response = client.post(URL, json=profile(), headers=headers)
     assert response.status_code == 201
     row = row_for("abc123@psu.edu")
     assert (row["first_name"], row["last_name"], row["major"], row["grad_year"]) == ("Hannah", "Okafor", "Biology", 2027)
@@ -63,17 +69,17 @@ def test_fills_in_the_new_account(client, monkeypatch):
 # The password set at sign-up survives the profile update
 @pytest.mark.db
 def test_password_is_kept(client):
-    client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
-    client.post(URL, json=profile())
+    headers = new_account(client)
+    client.post(URL, json=profile(), headers=headers)
     assert client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "abc12345!"}).status_code == 200
 
 
 # A driver gets a car saved and linked to their account
 @pytest.mark.db
 def test_driver_gets_a_car(client):
-    client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
+    headers = new_account(client)
     body = profile(driver="true", car_make="Honda", car_model="Civic", car_year="2021", car_color="White")
-    assert client.post(URL, json=body).status_code == 201
+    assert client.post(URL, json=body, headers=headers).status_code == 201
     car_id = row_for("abc123@psu.edu")["car_id"]
     assert car_id is not None
     assert db.get_car_by_id(car_id)[1:] == ("Honda", "Civic", "White", 2021, 4)
@@ -82,24 +88,50 @@ def test_driver_gets_a_car(client):
 # An address the geocoder can't find is saved without coordinates
 @pytest.mark.db
 def test_unknown_address_has_no_location(client):
-    client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
-    client.post(URL, json=profile(street="nowhere"))
+    headers = new_account(client)
+    client.post(URL, json=profile(street="nowhere"), headers=headers)
     row = row_for("abc123@psu.edu")
     assert row["latitude"] is None and row["longitude"] is None
 
 
+# ---- who can change a profile ----
+
+# Without a sign-in token, nothing is changed
+@pytest.mark.db
+@pytest.mark.parametrize("header", ["", "Bearer not-a-token"])
+def test_update_needs_a_login(client, header):
+    new_account(client)
+    response = client.post(URL, json=profile(first_name="Kevin"), headers={"Authorization": header})
+    assert response.status_code == 401
+    assert row_for("abc123@psu.edu")["first_name"] is None
+
+
+# Signed in as one person, you can't change someone else's profile
+@pytest.mark.db
+def test_cannot_update_someone_else(client):
+    new_account(client, "abc123@psu.edu")
+    mine = new_account(client, "kmr5530@psu.edu")
+    response = client.post(URL, json=profile(email="abc123@psu.edu", first_name="Kevin"), headers=mine)
+    assert response.status_code == 403
+    assert row_for("abc123@psu.edu")["first_name"] is None
+
+
+# The email comes from the token, so the body doesn't need one
+@pytest.mark.db
+def test_email_comes_from_the_token(client):
+    headers = new_account(client)
+    body = profile()
+    del body["email"]
+    assert client.post(URL, json=body, headers=headers).status_code == 201
+    assert row_for("abc123@psu.edu")["first_name"] == "Hannah"
+
+
 # ---- known bugs (recorded, not fixed here) ----
 
-# Anyone who knows an email can rewrite that person's profile: the route
-# doesn't ask for the token from /api/auth/login
-@pytest.mark.db
-@pytest.mark.xfail(reason="update-user doesn't require a login token")
-def test_update_needs_a_login(client):
-    client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
-    assert client.post(URL, json=profile(first_name="Kevin")).status_code == 401
-
-
+# A valid token for an email with no account still reports success
 @pytest.mark.db
 @pytest.mark.xfail(reason="update-user reports success for an email with no account")
 def test_unknown_email_is_404(client):
-    assert client.post(URL, json=profile(email="nobody@psu.edu")).status_code == 404
+    from tests.conftest import auth_header
+    body = profile(email="nobody@psu.edu")
+    assert client.post(URL, json=body, headers=auth_header("nobody@psu.edu")).status_code == 404

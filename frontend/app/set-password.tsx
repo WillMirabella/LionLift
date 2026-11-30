@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import Stepper from "../components/stepper";
 import { useLocalSearchParams } from 'expo-router';
+import { setToken } from "../api/session";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -39,6 +40,8 @@ export default function SetPasswordScreen() {
         setErrorText(result['error']);
       }
       else{
+        // The new account is signed in, so the rest of sign-up can save the profile
+        setToken(result['token']);
         router.replace({
           pathname: '/create-profile',
           params: {email}

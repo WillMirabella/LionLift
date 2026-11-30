@@ -118,7 +118,9 @@ def set_password():
     hashed_pw = bcrypt.generate_password_hash(password).decode('utf-8')
     db.insert_user(User(email, hashed_pw))
 
-    return jsonify({"status": "Password set successfully "}), 201
+    # Signs the new account in, so the rest of sign-up and the app can use it
+    access_token = create_access_token(identity=email)
+    return jsonify({"status": "Password set successfully ", "token": access_token}), 201
 
 @auth_bp.post('/login')
 def login():

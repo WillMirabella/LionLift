@@ -9,6 +9,18 @@ pytest.importorskip("user_search")
 URL = "/api/users/"
 
 
+# Browsing needs a login, so every test here is signed in
+@pytest.fixture(autouse=True)
+def _signed_in(logged_in_client):
+    return logged_in_client
+
+
+@pytest.mark.parametrize("header", ["", "Bearer not-a-token"])
+def test_browse_needs_a_login(client, header):
+    response = client.get(URL, headers={"Authorization": header})
+    assert response.status_code == 401 and response.get_json()["error"]
+
+
 # Serves the sample rows instead of reading the database
 @pytest.fixture
 def users(monkeypatch, sample_rows):

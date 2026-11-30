@@ -1,3 +1,4 @@
+from datetime import timedelta
 from flask import Flask
 from flask_bcrypt import Bcrypt
 from flask_jwt_extended import JWTManager
@@ -13,6 +14,8 @@ from models.user import User
 app = Flask(__name__)
 
 app.config["JWT_SECRET_KEY"] = "secret-string-change-this-later"  # Change this to an environmental var soon
+# Sign-in tokens last a week, so users aren't signed out every 15 minutes (the default)
+app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(days=7)
 Bcrypt().init_app(app)
 JWTManager().init_app(app)
 
