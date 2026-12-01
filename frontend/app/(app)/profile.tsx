@@ -1,23 +1,20 @@
-
-import { useState } from "react";
 import {
   View,
   StyleSheet,
   Text,
-  TextInput,
   ScrollView,
   Keyboard,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../../constants/colors";
 import { shadowStyles } from "../../constants/shadow";
-import BigButton from "../../components/buttons/big-button";
 import Divider from "../../components/divider";
 import LabeledText from "../../components/labeled-text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../../components/schedule/complex-schedule";
+import { useState } from "react";
+import RevealableLabeledText from "../../components/revealable-text";
 import IconButton from "../../components/buttons/icon-button";
 import { router } from "expo-router";
 import Stepper from "../../components/stepper";
@@ -48,8 +45,8 @@ export default function ProfileScreen() {
     major: "Computer Science",
     gradYear: "2028",
     preferredPayment: "Venmo",
-    phone: "",
-    address: "",
+    phone: "(987) 654-3210",
+    email: "placeholder@example.com",
   });
 
   // Temporary profile information while editing
@@ -114,13 +111,20 @@ export default function ProfileScreen() {
           </View>
         </View>
       );
-    } else {
-      return (
-      <LabeledText
-        label={label}
-        value={profile[field]}
-      />
-    );
+    } else if (label=="Email" || label=="Phone Number"){
+        return (
+        <RevealableLabeledText
+          label={label}
+          value={profile[field]}
+        />
+        );
+    } else{
+        return (
+        <LabeledText
+          label={label}
+          value={profile[field]}
+        />
+        );
     }
     
   };
@@ -178,7 +182,7 @@ export default function ProfileScreen() {
         <Divider />
 
         {renderField("Phone Number", "phone")}
-        {renderField("Address", "address")}
+        {renderField("Email", "email")}
 
         </ScrollView>
     </View>,
@@ -186,7 +190,7 @@ export default function ProfileScreen() {
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
-        <ComplexSchedule />
+          <ComplexSchedule />
       </View>
     </View>,
 
@@ -203,26 +207,33 @@ export default function ProfileScreen() {
         style={styles.screen}
         edges={["top", "left", "right"]}
       >
-        <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12}}>
-          <IconButton
-            icon="exit"
-            onPress={handleSignOut}
-          />
-          <IconButton
-            icon="settings"
-            onPress={handleSettings}
-          />
-          <IconButton
-            icon={"pencil"}
-            onPress={() => {
-              if (isEditing) {
-                saveProfile();
-              } else {
-                startEditing();
-              }
-            }}
-          />
-        </View>
+          {!isEditing ? (
+            <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12}}>
+                <IconButton
+                  icon="exit"
+                  onPress={handleSignOut}
+                />
+                <IconButton
+                  icon="settings"
+                  onPress={handleSettings}
+                />
+                <IconButton
+                  icon={"pencil"}
+                  onPress={startEditing}
+                />
+            </View>
+          ):(
+            <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12 }}>
+              <IconButton
+                icon={"checkmark"}
+                onPress={saveProfile}
+              />
+              <IconButton
+                icon={"close"}
+                onPress={cancelEditing}
+              />
+            </View>
+          )}
         {/* Profile Header */}
         <View
           style={{
@@ -257,17 +268,15 @@ export default function ProfileScreen() {
             </Text>
           )}
         </View>
-
         <Stepper
           step={activeIndex+1}
           steps={3}
           dontFillPrevious={true}
         />
-
         {/* Carousel */}
         <Carousel
           data={cards}
-          style={{ flex: 1 }}
+          style={{ flex: 1}}
           onSnapToItem={(index) => {
             Keyboard.dismiss();
             setActiveIndex(index);
@@ -278,26 +287,6 @@ export default function ProfileScreen() {
             </View>
           )}
         />
-
-        {/* Save and Cancel Buttons */}
-        {isEditing ? (
-          <View style={{ flexDirection: "row", gap: 12, marginHorizontal: 24, marginBottom: 16 }}>
-            <View style={{ flex: 1 }}>
-                <BigButton text="Cancel" onPress={cancelEditing} borderOnly={true}/>
-            </View>
-            <View style={{ flex: 1 }}>
-                <BigButton text="Save" onPress={saveProfile} borderOnly={false}/>
-            </View>
-          </View>
-        ) : (
-          /* Contact Button */
-          <View style={{ marginHorizontal: 24, marginBottom: 16 }}>
-            <BigButton
-              text="Contact"
-              onPress={() => {}}
-            />
-          </View>
-        )}
       </SafeAreaView>
     </GestureHandlerRootView>
   );
@@ -337,13 +326,10 @@ const styles = StyleSheet.create({
 
   card: {
     backgroundColor: colors.background,
-    borderWidth: 0,
-    borderColor: colors.secondary,
     padding: 16,
     margin: 24,
+    marginBottom: 56 + 24,
     borderRadius: 24,
-    marginVertical: 16,
-    marginBottom: 56 + 16,
     flex: 1,
     justifyContent: "space-between",
     ...shadowStyles,
@@ -352,7 +338,7 @@ const styles = StyleSheet.create({
   map: {
     borderRadius: 8,
     flex: 1,
-    marginTop: 16,
+    marginTop: 24,
     backgroundColor: colors.border,
   },
 
