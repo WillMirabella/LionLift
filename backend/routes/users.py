@@ -3,6 +3,7 @@ import db
 from models.user import User
 from models.car import Car
 from services.location import address_to_lat_long
+from geopy.exc import GeopyError
 
 # make a blueprint for users
 users_bp = Blueprint("users", __name__, url_prefix="/api/users")
@@ -22,12 +23,17 @@ def all_locations():
 def update_user():
     data = request.get_json(silent=True) or {}
     
-    lat, long = address_to_lat_long(
-        data.get('street'), 
-        data.get('city'), 
-        data.get('state'), 
-        data.get('zip_code')
-    )
+    # The address lookup is an outside service. If it's down, slow or refuses
+    # the request, the profile is still saved, just without coordinates.
+    try:
+        lat, long = address_to_lat_long(
+            data.get('street'), 
+            data.get('city'), 
+            data.get('state'), 
+            data.get('zip_code')
+        )
+    except GeopyError:
+        lat, long = None, None
 
     u = User(data.get('email'), None, data.get('first_name'), data.get('last_name'), None, None, data.get('description'), data.get('graduation_year'), 
              data.get('major'), data.get('street'), data.get('city'), data.get('state'), data.get('zip_code'), lat, long, data.get('schedule'), None, None)
