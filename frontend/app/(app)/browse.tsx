@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Tabs } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import UserCard from '../../components/user-card';
 import UserViewSelector from '../../components/user-view-selector';
 import { defaultBrowseOptions } from '../../services/browse-options';
 import { fetchBrowseUsers, type BrowseUser } from '../../services/browse-users';
@@ -54,15 +55,7 @@ export default function BrowseScreen() {
         </View> : users.length === 0 ?
           <Text style={styles.text}>No users found. Try changing or resetting your filters.</Text> : <>
             <Text style={styles.text}>{users.length} users found</Text>
-            <Text style={styles.note}>Results preview — full user cards will be connected next.</Text>
-            {users.map(user => <View key={user.id} style={styles.result}>
-              <Text style={styles.name}>{[user.first_name, user.last_name].filter(Boolean).join(' ') || 'Unnamed user'}</Text>
-              {expanded && <>
-                <Text style={styles.text}>{user.major || 'Major not provided'}</Text>
-                <Text style={styles.text}>Graduation year: {user.grad_year ?? 'Not provided'}</Text>
-                <Text style={styles.text}>{user.car_id === null ? 'Rider' : 'Driver'}</Text>
-              </>}
-            </View>)}
+            {users.map(user => <UserCard key={user.id} user={user} expanded={expanded} />)}
           </>}
       </ScrollView>
     </>
@@ -72,8 +65,5 @@ export default function BrowseScreen() {
 const styles = StyleSheet.create({
   message: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   text: { color: colors.primary, fontSize: 16 },
-  note: { color: colors.secondary, marginVertical: 12 },
-  name: { color: colors.primary, fontSize: 18, fontWeight: '600' },
-  result: { paddingVertical: 16, gap: 8, borderBottomWidth: 1, borderColor: colors.border },
   retry: { minHeight: 44, padding: 12, borderRadius: 6, backgroundColor: `${colors.accent}33` },
 });

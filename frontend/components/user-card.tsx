@@ -6,35 +6,37 @@
 
 import { View, StyleSheet, Text } from "react-native";
 import { colors } from "../constants/colors";
-import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
-import { map } from "../eslint.config";
+import type { BrowseUser } from "../services/browse-users";
 
 type Props = {
+  user?: BrowseUser;
   expanded?: boolean;
   mapMode?: boolean;
 };
 
 
-export default function UserCard({ expanded=false, mapMode=false}: Props) {
+export default function UserCard({ user, expanded=false, mapMode=false}: Props) {
 
-  const isMapMode = mapMode ?? false;
+  const name = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : '';
 
   return (
-    <View style={styles(mapMode).card} accessibilityRole="button">
+    <View style={styles(mapMode).card}>
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
-                <Text style={styles(mapMode).heading}>Placeholder Name</Text>
-                <Text style={styles(mapMode).subheading}>4 miles away</Text> 
-                <Text style={styles(mapMode).subheading}>99% match</Text>     
+                <Text style={styles(mapMode).heading}>{name || 'User information unavailable'}</Text>
+                {user && <Text style={styles(mapMode).subheading}>
+                  {user.car_id === null ? 'Rider' : 'Driver'}
+                </Text>}
             </View>
         </View>
 
-        <DaySchedule></DaySchedule>
-        
-        {expanded && <View style={styles(mapMode).map}></View>}
-        
+        {expanded && user && <View style={styles(mapMode).details}>
+          <Text style={styles(mapMode).subheading}>{user.major || 'Major not provided'}</Text>
+          <Text style={styles(mapMode).subheading}>Graduation year: {user.grad_year ?? 'Not provided'}</Text>
+        </View>}
+
     </View>
   );
 }
@@ -56,12 +58,7 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     backgroundColor: colors.border,
     marginRight: 16
   },
-  map: {
-    minHeight: 300,
-    borderRadius: 8,
-    marginTop: 16,
-    backgroundColor: colors.border,
-  },
+  details: { marginTop: 16, gap: 8 },
   heading: {
     fontSize: 24,
     fontWeight: "700",

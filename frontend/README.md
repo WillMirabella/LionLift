@@ -48,23 +48,20 @@ It opens a menu with a View section containing Compact and Expanded choices.
 The selected choice has a checkmark and light blue background. Selecting a view
 closes the menu and updates every card together. The menu can also be dismissed
 by tapping outside it or with Android Back / web Escape.
-Sorting and filtering can be added as sections of the same menu in future work;
-no nonfunctional sorting or filtering controls are displayed.
+The same menu also contains the sorting and filtering controls described below.
 
 Compact is selected initially. The screen holds one `expanded` state and passes
 it to `components/user-view-selector.tsx` and every `UserCard`. The selector
 handles its own menu visibility and reports selections through `onChange`.
 Controls have accessibility labels and at least 44-pixel touch targets.
 
-Expanded shows the card's existing map placeholder; Compact hides it. The cards
-still display sample information, and the map is not interactive.
+Compact shows the user's name and driver/rider status. Expanded also shows
+major and graduation year. Both layouts use the same API user record.
 
-To check this feature, open Find Drivers and confirm both cards start compact.
-Open Display options from the header and select Expanded. Confirm the menu
-closes and both map placeholders appear. Reopen the menu and confirm Expanded
-is selected, then select Compact and confirm both placeholders disappear.
-Check that dismissing the menu without selecting a view preserves the layout.
-Switch to another tab and back, and confirm the control belongs only to Find Drivers.
+To check this feature, open Browse with users available from the backend.
+Select Expanded and confirm each card shows additional details, then select
+Compact and confirm those details are hidden. Dismissing the menu without
+selecting a view preserves the layout.
 
 ### Verify changes
 
@@ -79,11 +76,11 @@ Switch to another tab and back, and confirm the control belongs only to Find Dri
 - For browser preview, run `npm run web`.
 
 
-### Filtering and sorting — issue #62 (integration in progress)
+### Filtering and sorting — issue #62
 
 Browse requests `/api/users/` using `EXPO_PUBLIC_API_URL`, the same backend base
 URL setting used by the authentication screens. The endpoint is provided by
-Ian's PR #59 and is not yet available on main. Set the URL in your local Expo
+Ian's PR #59, which is now merged into main. Set the URL in your local Expo
 `.env` file and restart Expo. On a physical phone, use a server address reachable
 from the phone, not localhost. Browser testing also needs backend CORS support.
 
@@ -95,11 +92,12 @@ without Apply discards edits when reopened. Older requests are cancelled when
 new options are applied or Browse unmounts.
 
 Browse shows loading, error/retry, and empty-result states. Successful responses
-appear in a temporary results list: Compact shows names; Expanded also shows
-major, graduation year, and driver/rider status. This list does not claim to
-provide distances, match percentages, or schedules. Alex's UserCard is unchanged;
-connecting real data to that component is still required before #62 is complete.
-The private account model is not used for the public browse response.
+render through `UserCard`, keyed by the API's `id`. The card uses `first_name`,
+`last_name`, `major`, `grad_year`, and `car_id` directly, retaining the backend's
+field names. A non-null `car_id` identifies a driver, matching the backend filter.
+Missing names, majors, and graduation years have text fallbacks. Cards do not
+show sample distances, match percentages, or schedules. The private account
+model is not used for the public browse response.
 
 Request tests (Node 22.6+):
 
@@ -111,5 +109,11 @@ Manual checks: Apply combined filters, reopen to confirm selections, dismiss
 unsaved edits, Reset, reject an incomplete year, switch views, retry a failed
 request, and verify no matching users. Change filters quickly to check that an
 older response does not overwrite the newer results. Verify scrolling and menu
-controls on a small screen. Full device and real-database integration testing
-remain pending.
+controls on a small screen.
+
+The frontend request client was checked against the merged browse route over
+HTTP with a separate PostgreSQL test database: combined role/year filters,
+name sorting, riders, no matches, Reset, and exclusion of private fields passed.
+The temporary test database was removed; no sample users were added to the app.
+Full device verification remains pending. Authentication changes in the team's
+unmerged work will need to be integrated once available on main.
