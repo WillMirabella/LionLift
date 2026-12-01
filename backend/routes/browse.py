@@ -119,7 +119,10 @@ def _get_origin():
 # Sorting: sort, e.g. sort=distance or sort=-grad_year,last_name
 #          A leading "-" sorts that field in descending order.
 # Location: lat and lon, needed for max_distance and sorting by distance
-@browse_bp.get("/")  # this route would be .../api/users/
+# strict_slashes=False answers /api/users and /api/users/ the same, with no
+# redirect. Some phones drop the Authorization header when following a
+# redirect, which would make a signed-in request look signed out.
+@browse_bp.get("/", strict_slashes=False)  # this route would be .../api/users/
 @login_required
 def browse_users():
     try:

@@ -15,6 +15,14 @@ def _signed_in(logged_in_client):
     return logged_in_client
 
 
+# Without the trailing slash it answers directly instead of redirecting,
+# so the sign-in token can't be lost on a redirect
+def test_no_redirect_without_trailing_slash(client, users):
+    response = client.get("/api/users")
+    assert response.status_code == 200
+    assert sorted(user["id"] for user in response.get_json()) == [1, 2, 3, 4, 5]
+
+
 @pytest.mark.parametrize("header", ["", "Bearer not-a-token"])
 def test_browse_needs_a_login(client, header):
     response = client.get(URL, headers={"Authorization": header})
@@ -94,12 +102,6 @@ def test_bad_input_is_400_with_reason(client, users, query):
     response = client.get(URL + query)
     assert response.status_code == 400
     assert response.get_json()["error"]
-
-
-def test_no_trailing_slash_redirects(client, users):
-    response = client.get("/api/users")
-    assert response.status_code in (301, 308)
-    assert response.headers["Location"].endswith("/api/users/")
 
 
 # A problem with the stored data is the server's fault, not the request's
