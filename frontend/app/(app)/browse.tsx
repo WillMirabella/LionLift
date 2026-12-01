@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View, StyleSheet, Text } from "react-native";
+import { FlatList, View, StyleSheet, Text } from "react-native";
 import UserCard from "../../components/user-card";
 import IconButton from "../../components/buttons/icon-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "../../constants/colors";
+import { router, Tabs } from "expo-router";
+import UserViewSelector from "../../components/user-view-selector";
+import { screenStyles } from '../../constants/screen-styles';
 import { User } from "../../models/user";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -68,10 +71,13 @@ export default function BrowseScreen() {
                 onPress={() => setExpanded((prev) => !prev)}
               />
             </View>
-            <ScrollView style={styles.cardContainer}>
-              <UserCard expanded={expanded} />
-              <UserCard expanded={expanded} />
-            </ScrollView>
+            <FlatList
+              style={screenStyles.screen}
+              contentContainerStyle={screenStyles.content}
+              data={users}
+              renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
+              keyExtractor={(item : User) => item.email}
+            />
           </View>
         </SafeAreaView>
       </GestureHandlerRootView>

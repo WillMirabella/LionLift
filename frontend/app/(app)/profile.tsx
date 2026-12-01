@@ -36,23 +36,22 @@ export default function ProfileScreen() {
   // reference: https://docs.expo.dev/router/reference/url-parameters/
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   const { user } = useLocalSearchParams<{ user: string }>();
-  const { firstName, lastName, _phone, _email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
+  const { firstName, lastName, phone, email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
 
   // Profile information
   const [profile, setProfile] = useState({
-    name: "Placeholder Name",
-    description:
-      "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.",
+    name: firstName + " " + lastName,
+    description: description || "No description available.",
     age: "20",
-    gender: "Male",
-    major: "Computer Science",
-    gradYear: "2028",
-    preferredPayment: "Venmo",
-    phone: "(987) 654-3210",
-    email: "placeholder@example.com",
+    gender: gender || "N/A",
+    major: major || "N/A",
+    gradYear: gradYear || "N/A",
+    preferredPayment: preferredPayment || "N/A",
+    phone: phone || "(987) 654-3210",
+    email: email || "placeholder@example.com",
   });
 
   // Temporary profile information while editing
@@ -103,7 +102,7 @@ export default function ProfileScreen() {
           <View style={{flex: 1}}>
             <CustomTextInput
               label= {""}
-              value={field}
+              value={draftProfile[field]}
               placeholder={`Enter ${label.toLowerCase()}`}
               onChangeText={(text) => updateField(field, text)}
               keyboardType={
