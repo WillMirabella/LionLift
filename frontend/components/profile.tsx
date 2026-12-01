@@ -5,51 +5,53 @@ import {
   ScrollView,
   Keyboard,
 } from "react-native";
-import { colors } from "../../constants/colors";
-import { shadowStyles } from "../../constants/shadow";
-import Divider from "../../components/divider";
-import LabeledText from "../../components/labeled-text";
+import { colors } from "../constants/colors";
+import { shadowStyles } from "../constants/shadow";
+import Divider from "../components/divider";
+import LabeledText from "../components/labeled-text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
-import ComplexSchedule from "../../components/schedule/complex-schedule";
+import ComplexSchedule from "../components/schedule/complex-schedule";
 import { useState } from "react";
-import RevealableLabeledText from "../../components/revealable-text";
+import RevealableLabeledText from "../components/revealable-text";
 import { router } from "expo-router";
-import Stepper from "../../components/stepper";
-import CustomTextInput from "../../components/custom-text-input";
-import { User } from "../../models/user";
-import { useLocalSearchParams } from 'expo-router';
-import IconButton from "../../components/buttons/icon-button";
+import Stepper from "../components/stepper";
+import CustomTextInput from "../components/custom-text-input";
+import { User } from "../models/user";
+import IconButton from "../components/buttons/icon-button";
 
 function handleSignOut(){
   router.replace({
     pathname: '../sign-in',
   });
 }
-function handleSettings() {
-  router.push("../settings");
-}
-export default function ProfileScreen() {
+
+type Props = {
+  user?: object;
+  isPersonal?: boolean;
+};
+
+export default function ProfileScreen({ user, isPersonal=false}: Props) {
   // Track the current carousel page
   const [activeIndex, setActiveIndex] = useState(0);
   // reference: https://docs.expo.dev/router/reference/url-parameters/
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
-  const { user } = useLocalSearchParams<{ user: string }>();
-  const { firstName, lastName, phone, email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
+  //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
+
+  const { id, first_name, last_name, phone, email, gender, description, gradYear, major, schedule, preferred_payment, carId } = user
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
 
   // Profile information
   const [profile, setProfile] = useState({
-    name: firstName + " " + lastName,
+    name: first_name + " " + last_name,
     description: description || "No description available.",
-    age: "20",
     gender: gender || "N/A",
     major: major || "N/A",
     gradYear: gradYear || "N/A",
-    preferredPayment: preferredPayment || "N/A",
+    preferredPayment: preferred_payment || "N/A",
     phone: phone || "(987) 654-3210",
     email: email || "placeholder@example.com",
   });
@@ -107,7 +109,7 @@ export default function ProfileScreen() {
               onChangeText={(text) => updateField(field, text)}
               keyboardType={
                 field === "phone" ? "phone-pad" : 
-                field === "age" || field === "gradYear" ? "numeric" : 
+                field === "gradYear" ? "numeric" : 
                 "default"
               }
               returnKeyType="done"
@@ -178,7 +180,6 @@ export default function ProfileScreen() {
 
         <Divider />
 
-        {renderField("Age", "age")}
         {renderField("Gender", "gender")}
         {renderField("Major", "major")}
         {renderField("Graduation Year", "gradYear")}
@@ -213,19 +214,25 @@ export default function ProfileScreen() {
         edges={["top", "left", "right"]}
       >
           {!isEditing ? (
-            <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12}}>
-                <IconButton
-                  icon="exit"
-                  onPress={handleSignOut}
-                />
-                <IconButton
-                  icon="settings"
-                  onPress={handleSettings}
-                />
-                <IconButton
-                  icon={"pencil"}
-                  onPress={startEditing}
-                />
+            <View style={{flexDirection: isPersonal ? "row-reverse" : "row", paddingHorizontal: 24, paddingVertical:6, gap:12}}>
+                {!isPersonal && (
+                  <IconButton
+                    icon="arrow-back"
+                    onPress={router.back}
+                  />
+                )}
+                {isPersonal && (
+                  <IconButton
+                    icon="exit"
+                    onPress={handleSignOut}
+                  />
+                )}
+                {isPersonal && (
+                  <IconButton
+                    icon={"pencil"}
+                    onPress={startEditing}
+                  />
+                )}
             </View>
           ):(
             <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12 }}>
@@ -333,7 +340,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     padding: 16,
     margin: 24,
-    marginBottom: 56 + 24,
+    marginBottom: 56 + 32,
     borderRadius: 24,
     flex: 1,
     justifyContent: "space-between",

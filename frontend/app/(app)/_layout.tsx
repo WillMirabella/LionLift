@@ -28,7 +28,6 @@ export default function NavBar() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen
         name="browse"
         options={{
@@ -52,7 +51,7 @@ export default function NavBar() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="personal-profile"
         options={{
           title: "Profile",
           headerShown: false,

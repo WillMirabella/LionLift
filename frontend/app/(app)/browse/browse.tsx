@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { FlatList, View, StyleSheet, Text } from "react-native";
-import UserCard from "../../components/user-card";
-import IconButton from "../../components/buttons/icon-button";
+import UserCard from "../../../components/user-card";
+import IconButton from "../../../components/buttons/icon-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { colors } from "../../constants/colors";
+import { colors } from "../../../constants/colors";
 import { router, Tabs } from "expo-router";
-import UserViewSelector from "../../components/user-view-selector";
-import { screenStyles } from '../../constants/screen-styles';
-import { User } from "../../models/user";
+import UserViewSelector from "../../../components/user-view-selector";
+import { screenStyles } from '../../../constants/screen-styles';
+import { User } from "../../../models/user";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -27,23 +27,7 @@ export default function BrowseScreen() {
       if (result['error']!=null){
         console.log(result['error']);
       } else {
-        console.log(result);
-        let usersMap = result.map((user: any) => new User(
-          user["first_name"],
-          user["last_name"],
-          user["phone"],
-          user["email"],
-          user["gender"],
-          user["description"],
-          user["gradYear"],
-          user["major"],
-          [user["scheduleStart"], user["scheduleEnd"]],
-          user["address"],
-          user["preferredPayment"],
-          user["carId"]
-        ));
-        console.log(usersMap);
-        return usersMap;
+        return result
       }
     } catch (error) {
       console.error('Error submitting data:', error);
@@ -76,7 +60,7 @@ export default function BrowseScreen() {
               contentContainerStyle={screenStyles.content}
               data={users}
               renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
-              keyExtractor={(item : User) => item.email}
+              keyExtractor={(item : string) => item}
             />
           </View>
         </SafeAreaView>

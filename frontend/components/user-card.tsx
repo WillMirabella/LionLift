@@ -10,10 +10,9 @@ import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import { map } from "../eslint.config";
-import { User } from "../models/user";
 
 type Props = {
-  user?: User
+  user: string
   expanded?: boolean;
   mapMode?: boolean;
 };
@@ -30,8 +29,8 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
       accessibilityRole="button"
       onPress={() => {
         // navigate to the user profile page using expo router
-        router.navigate({
-          pathname: "/(app)/profile",
+        router.push({
+          pathname: "(app)/browse/user-profile",
           params: {
             user: JSON.stringify(user),
           },
@@ -41,7 +40,7 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
-                <Text style={styles(mapMode).heading}>{user?.firstName} {user?.lastName}</Text>
+                <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
                 <Text style={styles(mapMode).subheading}>4 miles away</Text> 
                 <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
