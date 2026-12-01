@@ -34,6 +34,7 @@ export default function NavBar() {
         options={{
           title: "Browse",
           tabBarAccessibilityLabel: "Browse",
+          headerShown: false,
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons name={focused ? "people" : "people-outline"} color={String(color)} size={size} />
           ),
