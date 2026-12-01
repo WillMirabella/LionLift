@@ -15,6 +15,7 @@ import BigButton from "../components/buttons/big-button";
 import SmallButton from "../components/buttons/small-button";
 import Divider from "../components/divider";
 import { KeyboardAvoidingView } from "react-native";
+import { setToken } from "../api/session";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -47,6 +48,8 @@ export default function SignInScreen() {
       setErrorText(result['error']);
     }
     else{
+      // Keeps the token so the protected screens and routes work
+      setToken(result['token']);
       router.replace({
           pathname: '/(app)/browse'
         });

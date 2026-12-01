@@ -13,6 +13,12 @@ from user_search import USER_COLUMNS, UsersTableOutOfDate, row_to_user
 URL = "/api/users/"
 
 
+# Browsing needs a login, so every test here is signed in
+@pytest.fixture(autouse=True)
+def _signed_in(logged_in_client):
+    return logged_in_client
+
+
 def run_sql(sql, params=()):
     conn = db.get_connection()
     curr = conn.cursor()

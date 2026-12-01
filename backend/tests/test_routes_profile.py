@@ -28,6 +28,14 @@ def rows(monkeypatch, make_row):
     return data
 
 
+# Browse and profiles need a login. Every request here carries a valid token
+# for an email with no account, unless the test passes its own header, so
+# "no viewer" cases still have no match or distance.
+@pytest.fixture(autouse=True)
+def _visitor(client):
+    client.environ_base["HTTP_AUTHORIZATION"] = signed_in(client, "visitor@psu.edu")["Authorization"]
+
+
 # Authorization header for a token made by the app itself
 def signed_in(client, email="user1@psu.edu"):
     with client.application.app_context():
@@ -56,7 +64,7 @@ def test_me_coordinates_are_numbers(client, rows):
 
 
 @pytest.mark.parametrize("headers", [
-    {},
+    {"Authorization": ""},
     {"Authorization": "Bearer not-a-token"},
     {"Authorization": "Basic abc"},
 ])
@@ -133,10 +141,18 @@ def test_query_location_wins(client, rows):
     assert data[0]["id"] == 2 and data[0]["distance"] < 1
 
 
-# Signed out, or with a bad token, browse works as before: everyone, no match
-@pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer not-a-token"}])
-def test_signed_out_browse_has_no_match(client, rows, headers):
-    data = client.get(BROWSE, headers=headers).get_json()
+# Signed out, or with a bad token, browse and profiles are refused
+@pytest.mark.parametrize("url", [BROWSE, "/api/users/2"])
+@pytest.mark.parametrize("headers", [{"Authorization": ""}, {"Authorization": "Bearer not-a-token"}])
+def test_signed_out_is_401(client, rows, url, headers):
+    response = client.get(url, headers=headers)
+    assert response.status_code == 401 and response.get_json()["error"]
+
+
+# A valid token whose account no longer exists still browses, but there's
+# no viewer to measure from, so no match or distance
+def test_browse_without_an_account_has_no_match(client, rows):
+    data = client.get(BROWSE).get_json()
     assert sorted(user["id"] for user in data) == [1, 2, 3]
     assert all("match" not in user for user in data)
 
@@ -208,7 +224,7 @@ def test_profile_match_and_distance_when_signed_in(client, rows_by_id):
     assert 5 < data["distance"] < 6.5
 
 
-def test_profile_without_login_has_no_match(client, rows_by_id):
+def test_profile_without_an_account_has_no_match(client, rows_by_id):
     data = client.get("/api/users/2").get_json()
     assert "match" not in data and "distance" not in data
 
@@ -247,3 +263,18 @@ def test_me_with_database(client):
     token = client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "abc12345!"}).get_json()["token"]
     data = client.get(ME, headers={"Authorization": f"Bearer {token}"}).get_json()
     assert data["email"] == "abc123@psu.edu" and "password" not in data
+
+
+# Setting a password signs the new account in: its token works right away
+@pytest.mark.db
+def test_new_account_is_signed_in(client):
+    response = client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
+    token = response.get_json()["token"]
+    data = client.get(ME, headers={"Authorization": f"Bearer {token}"}).get_json()
+    assert data["email"] == "abc123@psu.edu"
+
+
+# Tokens last a week, not flask_jwt_extended's default 15 minutes
+def test_tokens_last_a_week(client):
+    from datetime import timedelta
+    assert client.application.config["JWT_ACCESS_TOKEN_EXPIRES"] == timedelta(days=7)

@@ -1,11 +1,17 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors } from "../../constants/colors";
+import { isSignedIn } from "../../api/session";
 
 // NavBar from the UML. Each name matches a screen file in this folder.
 export default function NavBar() {
   const insets = useSafeAreaInsets();
+
+  // The tabs are only for signed-in users; anyone else goes to sign in
+  if (!isSignedIn()) {
+    return <Redirect href="/sign-in" />;
+  }
 
   return (
     <Tabs
