@@ -30,7 +30,7 @@ def test_distance_triangle_inequality(a, b, c):
 
 
 # Sorting only reorders: the same users come back, none added or lost
-@given(st.lists(st.tuples(st.integers(2020, 2032), st.sampled_from(["Lee", "adams", "Smith", "doe"])), max_size=30),
+@given(st.lists(st.tuples(st.integers(2020, 2032), st.sampled_from(["Kowalski", "alvarez", "Sullivan", "bennett"])), max_size=30),
        st.sampled_from(["grad_year", "-grad_year", "last_name", "-last_name,grad_year"]))
 def test_sort_is_a_reordering(rows, sort):
     users = [{"id": i, "grad_year": year, "last_name": name, "first_name": "x", "major": None}

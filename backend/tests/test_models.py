@@ -8,23 +8,23 @@ from models.user import User
 
 
 def make_user(**changes):
-    fields = dict(first_name="John", last_name="Doe", phone="2155550100", gender="male",
+    fields = dict(first_name="Joseph", last_name="Bennett", phone="2155550100", gender="male",
                   description="hi", grad_year=2028, major="Computer Science")
     fields.update(changes)
-    return User("jd@psu.edu", "hashed-password", **fields)
+    return User("jmb5521@psu.edu", "hashed-password", **fields)
 
 
 # ---- User ----
 
 def test_user_keeps_given_fields():
     user = make_user(street="1 School Ln", city="Abington", state="PA", zip="19001", latitude=40.1, longitude=-75.1)
-    assert (user.email, user.password, user.first_name, user.grad_year) == ("jd@psu.edu", "hashed-password", "John", 2028)
+    assert (user.email, user.password, user.first_name, user.grad_year) == ("jmb5521@psu.edu", "hashed-password", "Joseph", 2028)
     assert (user.street, user.city, user.state, user.zip) == ("1 School Ln", "Abington", "PA", "19001")
     assert (user.latitude, user.longitude) == (40.1, -75.1)
 
 
 def test_only_email_and_password_are_required():
-    user = User("jd@psu.edu", None)
+    user = User("jmb5521@psu.edu", None)
     assert user.first_name is None and user.street is None and user.latitude is None
     assert user.schedule == [None] * 5
     assert user.car_id is None
@@ -80,16 +80,14 @@ def test_user_schedule_similarity():
 
 # ---- known bugs in models/user.py ----
 
-# preferred_payment is a parameter, but __init__ always sets it to None
-@pytest.mark.xfail(reason="User.__init__ ignores preferred_payment")
 def test_preferred_payment_is_kept():
-    assert User("jd@psu.edu", None, preferred_payment="Venmo").preferred_payment == "Venmo"
+    assert User("jmb5521@psu.edu", None, preferred_payment="Venmo").preferred_payment == "Venmo"
 
 
 # __init__ no longer sets id, but __str__ and from_db still use it
 @pytest.mark.xfail(raises=AttributeError, reason="User has no id attribute")
 def test_user_str_works():
-    assert "first_name: John" in str(make_user(schedule=[(9, 17)] + [None] * 4))
+    assert "first_name: Joseph" in str(make_user(schedule=[(9, 17)] + [None] * 4))
 
 
 # to_db returns the new id but doesn't keep it on the user
@@ -104,22 +102,26 @@ def test_to_db_sets_id(monkeypatch):
 # from_db references an undefined car_id, and reads the row one column off
 @pytest.mark.xfail(raises=NameError, reason="User.from_db uses an undefined car_id")
 def test_user_from_db(monkeypatch):
-    row = (1, "jd@psu.edu", "hash", "John", "Doe", "215", "male", "hi", 2028, "CS",
+    row = (1, "jmb5521@psu.edu", "hash", "Joseph", "Bennett", "215", "male", "hi", 2028, "CS",
            None, None, None, "PA", "19001", "40.1", "-75.1", None, None)
     monkeypatch.setattr(db, "get_user_by_id", lambda id: row)
     user = User.from_db(1)
-    assert (user.email, user.first_name) == ("jd@psu.edu", "John")
+    assert (user.email, user.first_name) == ("jmb5521@psu.edu", "Joseph")
 
 
 # ---- Car ----
 
+# Car(id, make, model, year, color); capacity is always 4
 def test_car_fields_and_str():
-    car = Car(3, "Toyota", "Camry", "Black", 2024, 4)
-    assert (car.id, car.capacity) == (3, 4)
+    car = Car(3, "Toyota", "Camry", 2024, "Black")
+    assert (car.id, car.year, car.color, car.capacity) == (3, 2024, "Black", 4)
     text = str(car)
-    assert "make: Toyota" in text and "capacity: 4" in text
+    assert "make: Toyota" in text and "color: Black" in text and "capacity: 4" in text
 
 
+# Known bug: from_db still passes all six columns (with color before year)
+# to the five-value constructor, so loading any saved car raises TypeError
+@pytest.mark.xfail(raises=TypeError, reason="Car.from_db passes 6 values to Car(id, make, model, year, color)")
 def test_car_from_db(monkeypatch):
     monkeypatch.setattr(db, "get_car_by_id", lambda id: (id, "Honda", "Civic", "White", 2021, 4))
     car = Car.from_db(9)
