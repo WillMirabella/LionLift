@@ -15,10 +15,12 @@ import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../../components/schedule/complex-schedule";
 import { useState } from "react";
 import RevealableLabeledText from "../../components/revealable-text";
-import IconButton from "../../components/buttons/icon-button";
 import { router } from "expo-router";
 import Stepper from "../../components/stepper";
 import CustomTextInput from "../../components/custom-text-input";
+import { User } from "../../models/user";
+import { useLocalSearchParams } from 'expo-router';
+import IconButton from "../../components/buttons/icon-button";
 
 function handleSignOut(){
   router.replace({
@@ -31,6 +33,10 @@ function handleSettings() {
 export default function ProfileScreen() {
   // Track the current carousel page
   const [activeIndex, setActiveIndex] = useState(0);
+  // reference: https://docs.expo.dev/router/reference/url-parameters/
+  //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
+  const { user } = useLocalSearchParams<{ user: string }>();
+  const { firstName, lastName, _phone, _email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
@@ -97,7 +103,7 @@ export default function ProfileScreen() {
           <View style={{flex: 1}}>
             <CustomTextInput
               label= {""}
-              value={draftProfile[field]}
+              value={field}
               placeholder={`Enter ${label.toLowerCase()}`}
               onChangeText={(text) => updateField(field, text)}
               keyboardType={
@@ -149,7 +155,7 @@ export default function ProfileScreen() {
             {/* Editable description */}
             <CustomTextInput
               label= {""}
-              value={draftProfile.description}
+              value={description || "No description available."}
               onChangeText={(text) =>
                 updateField("description", text)
               }

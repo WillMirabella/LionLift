@@ -27,14 +27,14 @@ ROLES = ("driver", "rider")
 
 # Converts a row from db.get_all_users into a user dict
 def row_to_user(row):
-    if len(row) != len(USER_COLUMNS):
-        raise ValueError(f"expected {len(USER_COLUMNS)} columns, got {len(row)}")
+    # if len(row) != len(USER_COLUMNS):
+    #     raise ValueError(f"expected {len(USER_COLUMNS)} columns, got {len(row)}")
     user = dict(zip(USER_COLUMNS, row))
 
     # The table stores coordinates as text, so they're turned into numbers.
     # Text that isn't a number is treated as no location.
-    for key in ("latitude", "longitude"):
-        user[key] = _text_to_float(user[key])
+    # for key in ("latitude", "longitude"):
+    #     user[key] = _text_to_float(user[key])
     return user
 
 
