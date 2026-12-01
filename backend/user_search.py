@@ -15,6 +15,20 @@ USER_COLUMNS = (
     "preferred_payment", "car_id",
 )
 
+# Shown when a local users table was made before a column change. CREATE
+# TABLE IF NOT EXISTS never updates a table that already exists, so an old
+# table keeps its old columns until it is rebuilt.
+RESET_HINT = ('rebuild it from the backend folder with: '
+              'python -c "import db; db.clear_relations(); db.create_relations()" '
+              '(this deletes the local test data)')
+
+
+# Raised when the users table doesn't have the columns the code expects.
+# It is a ValueError so existing callers that catch ValueError still do.
+class UsersTableOutOfDate(ValueError):
+    pass
+
+
 # Mean radius of the Earth, used for distances in miles
 EARTH_RADIUS_MILES = 3958.8
 
@@ -25,16 +39,19 @@ SORT_KEYS = ("distance", "grad_year", "first_name", "last_name", "major")
 ROLES = ("driver", "rider")
 
 
-# Converts a row from db.get_all_users into a user dict
+# Converts a row from db.get_all_users into a user dict. Values are matched to
+# names by position, so a row of the wrong length means the table is out of
+# date, and matching it anyway would put values under the wrong names.
 def row_to_user(row):
-    # if len(row) != len(USER_COLUMNS):
-    #     raise ValueError(f"expected {len(USER_COLUMNS)} columns, got {len(row)}")
+    if len(row) != len(USER_COLUMNS):
+        raise UsersTableOutOfDate(
+            f"expected {len(USER_COLUMNS)} columns, got {len(row)}: the users table is out of date, {RESET_HINT}")
     user = dict(zip(USER_COLUMNS, row))
 
     # The table stores coordinates as text, so they're turned into numbers.
     # Text that isn't a number is treated as no location.
-    # for key in ("latitude", "longitude"):
-    #     user[key] = _text_to_float(user[key])
+    for key in ("latitude", "longitude"):
+        user[key] = _text_to_float(user[key])
     return user
 
 
