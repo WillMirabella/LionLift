@@ -187,18 +187,29 @@ def get_users_locations():
         if lat is not None and lng is not None
     ]
 
-# Returns every row in the users relation, ordered by id
+# Returns every row in the users relation, ordered by id, with the columns in
+# the order of user_search.USER_COLUMNS. The columns are named instead of
+# using SELECT *, so the result doesn't depend on the order the table was
+# created in. A table missing a column (made before a column was added)
+# raises UsersTableOutOfDate saying how to rebuild it.
 def get_all_users():
-    query = """
-            SELECT * 
+    from user_search import RESET_HINT, USER_COLUMNS, UsersTableOutOfDate
+
+    query = f"""
+            SELECT {", ".join(USER_COLUMNS)}
             FROM users 
             ORDER BY id;
         """
     conn = get_connection()
     curr = conn.cursor()
-    curr.execute(query)
-    rows = curr.fetchall()
-    conn.close()
+    try:
+        curr.execute(query)
+        rows = curr.fetchall()
+    except psycopg2.errors.UndefinedColumn as error:
+        missing = str(error).split("\n")[0]
+        raise UsersTableOutOfDate(f"the users table is out of date ({missing}), {RESET_HINT}") from error
+    finally:
+        conn.close()
 
     return rows
 

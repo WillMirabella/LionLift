@@ -19,7 +19,7 @@ pytestmark = pytest.mark.db
 
 
 # Saves a user and returns it with its id set (see save_user in conftest.py)
-def new_user(email="jd@psu.edu", schedule=None, **changes):
+def new_user(email="jmb5521@psu.edu", schedule=None, **changes):
     from tests.conftest import _save_user
     return _save_user(email, schedule=schedule, **changes)[0]
 
@@ -60,7 +60,7 @@ def test_insert_and_get_user():
     user = new_user()
     row = row_dict(user.id)
     assert row["id"] == user.id
-    assert (row["email"], row["first_name"], row["last_name"], row["phone"]) == ("jd@psu.edu", "John", "Doe", "2155550100")
+    assert (row["email"], row["first_name"], row["last_name"], row["phone"]) == ("jmb5521@psu.edu", "Joseph", "Bennett", "2155550100")
     assert (row["street"], row["city"], row["state"], row["zip"]) == ("1 School Ln", "Abington", "PA", "19001")
     assert row["grad_year"] == 2028
 
@@ -88,15 +88,32 @@ def test_schedule_round_trip():
     assert parse_schedule(row_dict(user.id)["schedule"]) == parse_schedule(schedule)
 
 
-# Known bug: update_user is an INSERT with its values one column off, so
-# make_driver adds a broken second row (or fails) instead of updating the user
-@pytest.mark.xfail(raises=psycopg2.Error, reason="update_user inserts instead of updating")
+# make_driver saves the payment and car through update_user
 def test_update_user_through_make_driver():
     user = new_user()
-    car = Car(None, "Toyota", "Camry", "Black", 2024, 4)
+    car = Car(None, "Toyota", "Camry", 2024, "Black")
     user.make_driver("Venmo", car.id)
     row = row_dict(user.id)
     assert (row["preferred_payment"], row["car_id"]) == ("Venmo", car.id)
+
+
+# update_user changes the existing row instead of adding a new one
+def test_update_user_changes_the_same_row():
+    user = new_user()
+    user.first_name, user.major = "Hannah", "Biology"
+    db.update_user(user)
+    row = row_dict(user.id)
+    assert (row["first_name"], row["major"]) == ("Hannah", "Biology")
+    assert len(db.get_all_users()) == 1
+
+
+# Known bug: the UPDATE leaves description out, so a new description is lost
+@pytest.mark.xfail(reason="update_user doesn't save description")
+def test_update_user_saves_description():
+    user = new_user()
+    user.description = "Leaving at 5 most days"
+    db.update_user(user)
+    assert row_dict(user.id)["description"] == "Leaving at 5 most days"
 
 
 # Known gap: nothing stops two accounts from sharing an email
@@ -154,12 +171,13 @@ def test_repeated_requests_dont_reveal_location():
 
 # ---- cars and contacts ----
 
+# Car takes year before color; every car is saved with 4 seats
 def test_car_round_trip():
-    car = Car(None, "Honda", "Civic", "White", 2021, 4)
+    car = Car(None, "Honda", "Civic", 2021, "White")
     assert db.get_car_by_id(car.id) == (car.id, "Honda", "Civic", "White", 2021, 4)
     car.color = "Blue"
     db.update_car(car)
-    assert Car.from_db(car.id).color == "Blue"
+    assert db.get_car_by_id(car.id)[3] == "Blue"
 
 
 def test_contact_round_trip():

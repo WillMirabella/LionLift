@@ -11,8 +11,10 @@ type Props = {
   keyboardType?: "default" | "email-address" | "numeric" | "phone-pad" ; // If this ever has to be used with more keyboard types, we can add them here.
   onSubmitEditing?: () => void;
   isPassword?: boolean;
-  returnKeyType?: "next" | "done" | "go" | "none";
+  returnKeyType?: "next" | "done" | "go" | "none" | "return";
   ref?: Ref<ComponentRef<typeof TextInput>>;
+
+  multiline?: boolean;
 };
 
 export default function CustomTextInput({
@@ -24,13 +26,14 @@ export default function CustomTextInput({
   onSubmitEditing,
   isPassword,
   returnKeyType,
-  ref
+  ref,
+  multiline,
 }: Props){
   const [showPassword, setShowPassword] = useState(false);
 
   return (
     <View>
-      <Text style={styles.label}>{label}</Text>
+      {label!="" && <Text style={styles.label}>{label}</Text>}
       <View style={styles.container}>
         <TextInput
           style={styles.input}
@@ -45,6 +48,7 @@ export default function CustomTextInput({
           returnKeyType={returnKeyType || "next"}
           onSubmitEditing={onSubmitEditing}
           secureTextEntry={isPassword ? !showPassword : false}
+          multiline={multiline}
           ref={ref}
         />
 

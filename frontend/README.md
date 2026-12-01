@@ -41,79 +41,54 @@ The unused `App.tsx` starter has been removed.
 Keep `package-lock.json` committed alongside dependency changes. It records exact
 versions for consistent installs across teammates and supports `npm ci`.
 
-### User view selector (issue #24)
+### Browse filtering and sorting — issue #62
 
-Find Drivers has one Display options icon on the right of its screen header.
-It opens a menu with a View section containing Compact and Expanded choices.
-The selected choice has a checkmark and light blue background. Selecting a view
-closes the menu and updates every card together. The menu can also be dismissed
-by tapping outside it or with Android Back / web Escape.
-The same menu also contains the sorting and filtering controls described below.
+Browse keeps main's heading, FlatList, and expand/contract icon. The adjacent
+options icon opens the filtering/sorting menu. The menu is in the visible page
+heading because the navigation header is hidden on main.
 
-Compact is selected initially. The screen holds one `expanded` state and passes
-it to `components/user-view-selector.tsx` and every `UserCard`. The selector
-handles its own menu visibility and reports selections through `onChange`.
-Controls have accessibility labels and at least 44-pixel touch targets.
+Sort by first name (A–Z/Z–A) or graduation year (earliest/latest), or use default
+order. Filter by driver/rider and an optional four-digit graduation year.
+Apply saves the options and requests results; Reset clears them and requests
+the default list. Dismissing the menu discards unsaved changes on reopening.
+The expand/contract icon controls every card independently of the filters.
 
-Compact shows the user's name and driver/rider status. Expanded also shows
-major and graduation year. Both layouts use the same API user record.
+Requests use `/api/users/` and `EXPO_PUBLIC_API_URL`, with the backend query
+names `sort`, `role`, and `grad_year`. Set the server URL in a local Expo `.env`
+file and restart Expo. A physical phone needs a reachable server address rather
+than localhost. Browser requests also need backend CORS support.
 
-To check this feature, open Browse with users available from the backend.
-Select Expanded and confirm each card shows additional details, then select
-Compact and confirm those details are hidden. Dismissing the menu without
-selecting a view preserves the layout.
+Results keep the API's snake_case fields and use `id` as the list key, since
+public results do not contain email. UserCard accepts these records alongside
+the existing User model. It keeps main's styling, expanded layout, and tap-to-
+Profile navigation. Only when opening Profile, `toProfileUser` supplies the
+camelCase parameter names that the current Profile screen expects. It does
+not invent private contact information or change the shared User model.
 
-### Verify changes
+Loading, error/retry, and no-results states are included. A request is cancelled
+when new options are applied or Browse unmounts, and aborted responses cannot
+overwrite newer results. A failed request never falls back to sample users.
 
-- Install dependencies with `npm ci` (Node.js 22.13 or newer).
-- Run `npm run lint` and `npm run typecheck`.
-- Run `npx expo start`, then open the app in Expo Go.
-- Confirm Find Drivers appears first. Tap Map, Profile, and Find Drivers and
-  confirm the screen title and selected tab change together.
-- Check that only three tabs appear, the header matches the selected screen, and
-  the tab bar reaches the bottom safe area without an extra blank strip.
-- Open `/`, `/sign-in`, `/find-drivers`, `/map`, and `/profile` in the browser to check routes.
-- For browser preview, run `npm run web`.
-
-
-### Filtering and sorting — issue #62
-
-Browse requests `/api/users/` using `EXPO_PUBLIC_API_URL`, the same backend base
-URL setting used by the authentication screens. The endpoint is provided by
-Ian's PR #59, which is now merged into main. Set the URL in your local Expo
-`.env` file and restart Expo. On a physical phone, use a server address reachable
-from the phone, not localhost. Browser testing also needs backend CORS support.
-
-Sort choices are default order, first name (A–Z or Z–A), and graduation year
-(earliest or latest first). Filters include everyone/drivers/riders and an
-optional four-digit graduation year. Apply saves selections and requests users;
-Reset clears sorting and filtering and requests the default list. Dismissing
-without Apply discards edits when reopened. Older requests are cancelled when
-new options are applied or Browse unmounts.
-
-Browse shows loading, error/retry, and empty-result states. Successful responses
-render through `UserCard`, keyed by the API's `id`. The card uses `first_name`,
-`last_name`, `major`, `grad_year`, and `car_id` directly, retaining the backend's
-field names. A non-null `car_id` identifies a driver, matching the backend filter.
-Missing names, majors, and graduation years have text fallbacks. Cards do not
-show sample distances, match percentages, or schedules. The private account
-model is not used for the public browse response.
-
-Request tests (Node 22.6+):
+### Verification and remaining work
 
 ```bash
+npm run lint
+npm run typecheck
 node --experimental-strip-types --test tests/browse-users.test.mjs
 ```
 
-Manual checks: Apply combined filters, reopen to confirm selections, dismiss
-unsaved edits, Reset, reject an incomplete year, switch views, retry a failed
-request, and verify no matching users. Change filters quickly to check that an
-older response does not overwrite the newer results. Verify scrolling and menu
-controls on a small screen.
+Check Apply with combined filters, sorting in both directions, Reset, an invalid
+year, dismissing unsaved edits, empty results, retry, and quickly changing filters.
+Verify that expand/contract still works and a card opens the selected profile.
 
-The frontend request client was checked against the merged browse route over
-HTTP with a separate PostgreSQL test database: combined role/year filters,
-name sorting, riders, no matches, Reset, and exclusion of private fields passed.
-The temporary test database was removed; no sample users were added to the app.
-Full device verification remains pending. Authentication changes in the team's
-unmerged work will need to be integrated once available on main.
+This PR preserves main's existing placeholder card details and Map behavior.
+Replacing sample distances, match percentages, and schedules and synchronizing
+Map/Profile data belongs to #102. Gender filtering and distance sorting are
+not implemented by this iteration. Distance sorting needs a valid viewer
+location and should be checked with the team's authentication integration
+(#117, not yet merged when this branch was updated).
+
+Full-device verification is still pending. Project-wide typechecking reports
+existing errors in StatusBar props and CustomTextInput. Browser startup also
+has an existing react-native-maps compatibility error. These unrelated fixes
+are not included in the filtering changes.

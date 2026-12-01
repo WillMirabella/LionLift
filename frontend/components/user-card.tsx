@@ -4,40 +4,55 @@
  * in case they do not have one. Maybe the fallback should be on the user profile side.
  */
 
-import { View, StyleSheet, Text } from "react-native";
+import { View, StyleSheet, Text, Pressable } from "react-native";
+import { router } from "expo-router";
 import { colors } from "../constants/colors";
+import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
-import type { BrowseUser } from "../services/browse-users";
+import { map } from "../eslint.config";
+import { User } from "../models/user";
+import { type BrowseUser, toProfileUser } from "../services/browse-users";
 
 type Props = {
-  user?: BrowseUser;
+  user?: User | BrowseUser
   expanded?: boolean;
   mapMode?: boolean;
 };
 
 
+
 export default function UserCard({ user, expanded=false, mapMode=false}: Props) {
 
-  const name = user ? [user.first_name, user.last_name].filter(Boolean).join(' ') : '';
+  const isMapMode = mapMode ?? false;
 
   return (
-    <View style={styles(mapMode).card}>
+    <Pressable 
+      style={styles(mapMode).card} 
+      accessibilityRole="button"
+      onPress={() => {
+        // navigate to the user profile page using expo router
+        router.navigate({
+          pathname: "/(app)/profile",
+          params: {
+            user: JSON.stringify(user && "first_name" in user ? toProfileUser(user) : user),
+          },
+        });
+      }}
+    >
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
-                <Text style={styles(mapMode).heading}>{name || 'User information unavailable'}</Text>
-                {user && <Text style={styles(mapMode).subheading}>
-                  {user.car_id === null ? 'Rider' : 'Driver'}
-                </Text>}
+                <Text style={styles(mapMode).heading}>{user && "first_name" in user ? user.first_name : user?.firstName} {user && "last_name" in user ? user.last_name : user?.lastName}</Text>
+                <Text style={styles(mapMode).subheading}>4 miles away</Text> 
+                <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
         </View>
 
-        {expanded && user && <View style={styles(mapMode).details}>
-          <Text style={styles(mapMode).subheading}>{user.major || 'Major not provided'}</Text>
-          <Text style={styles(mapMode).subheading}>Graduation year: {user.grad_year ?? 'Not provided'}</Text>
-        </View>}
-
-    </View>
+        <DaySchedule></DaySchedule>
+        
+        {expanded && <View style={styles(mapMode).map}></View>}
+        
+    </Pressable>
   );
 }
 
@@ -58,7 +73,12 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     backgroundColor: colors.border,
     marginRight: 16
   },
-  details: { marginTop: 16, gap: 8 },
+  map: {
+    minHeight: 300,
+    borderRadius: 8,
+    marginTop: 16,
+    backgroundColor: colors.border,
+  },
   heading: {
     fontSize: 24,
     fontWeight: "700",

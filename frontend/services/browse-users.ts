@@ -8,6 +8,9 @@ export type BrowseUser = {
   major: string | null;
   grad_year: number | null;
   car_id: number | null;
+  gender?: string | null;
+  description?: string | null;
+  preferred_payment?: string | null;
 };
 
 export function buildBrowseUrl(baseUrl: string, options: BrowseOptions) {
@@ -33,4 +36,17 @@ export async function fetchBrowseUsers(options: BrowseOptions, signal?: AbortSig
     (user.car_id === null || typeof user.car_id === 'number')
   )) throw new Error('The server returned an unexpected user list.');
   return users;
+}
+
+// Profile on main still reads camelCase route parameters. Keep API names in
+// Browse and adapt only at the existing card-to-profile navigation boundary.
+export function toProfileUser(user: BrowseUser) {
+  return {
+    ...user,
+    firstName: user.first_name ?? '',
+    lastName: user.last_name ?? '',
+    gradYear: user.grad_year,
+    preferredPayment: user.preferred_payment,
+    carId: user.car_id,
+  };
 }

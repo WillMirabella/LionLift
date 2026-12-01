@@ -24,12 +24,10 @@ const roleOptions: { value: BrowseOptions['role']; label: string }[] = [
 type Props = {
   options: BrowseOptions;
   onApply: (options: BrowseOptions) => void;
-  expanded: boolean;
-  onChange: (expanded: boolean) => void;
 };
 
-// The screen shares the selected view with every user card.
-export default function UserViewSelector({ expanded, onChange, options, onApply }: Props) {
+// Filters are edited locally until Apply; Reset requests the default list.
+export default function UserViewSelector({ options, onApply }: Props) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(options);
@@ -52,16 +50,11 @@ export default function UserViewSelector({ expanded, onChange, options, onApply 
     onApply(defaultBrowseOptions);
   }
 
-  function selectView(value: boolean) {
-    onChange(value);
-    setOpen(false);
-  }
-
   return (
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Display options"
+        accessibilityLabel="Filter and sort users"
         accessibilityState={{ expanded: open }}
         onPress={openMenu}
         style={styles.headerButton}
@@ -72,7 +65,7 @@ export default function UserViewSelector({ expanded, onChange, options, onApply 
         <View style={[styles.overlay, { paddingBottom: insets.bottom + 12 }]}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Dismiss display options"
+            accessibilityLabel="Dismiss filters and sorting"
             onPress={() => setOpen(false)}
             style={StyleSheet.absoluteFill}
           />
@@ -81,21 +74,6 @@ export default function UserViewSelector({ expanded, onChange, options, onApply 
             style={[styles.menu, { marginTop: insets.top + 56, marginRight: insets.right + 12 }]}
           >
             <ScrollView keyboardShouldPersistTaps="handled">
-            <Text accessibilityRole="header" style={styles.sectionTitle}>View</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Compact cards"
-              accessibilityState={{ selected: !expanded }} onPress={() => selectView(false)}
-              style={[styles.option, !expanded && styles.selectedOption]}>
-              <Ionicons name="reorder-two-outline" size={22} color={colors.primary} />
-              <Text style={styles.label}>Compact</Text>
-              {!expanded && <Ionicons name="checkmark" size={20} color={colors.primary} />}
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Expanded cards"
-              accessibilityState={{ selected: expanded }} onPress={() => selectView(true)}
-              style={[styles.option, expanded && styles.selectedOption]}>
-              <Ionicons name="reorder-four-outline" size={22} color={colors.primary} />
-              <Text style={styles.label}>Expanded</Text>
-              {expanded && <Ionicons name="checkmark" size={20} color={colors.primary} />}
-            </Pressable>
             <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionSpacing]}>Sort</Text>
             {sortOptions.map(option => (
               <Pressable key={option.value} accessibilityRole="button"
@@ -143,7 +121,7 @@ export default function UserViewSelector({ expanded, onChange, options, onApply 
 }
 
 const styles = StyleSheet.create({
-  headerButton: { width: 44, height: 44, marginRight: 16, alignItems: 'center', justifyContent: 'center' },
+  headerButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   overlay: { flex: 1, backgroundColor: '#00000033', alignItems: 'flex-end' },
   menu: { width: 300, maxWidth: '90%', flexShrink: 1, padding: 12, borderRadius: 12, backgroundColor: colors.background,
     ...shadowStyles },
