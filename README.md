@@ -33,6 +33,74 @@ npm install
 npx expo start
 ```
 
+## Backend Setup
+
+**1. Install prerequisites**
+- Python 3.10 or newer
+- PostgreSQL
+
+**2. Navigate to the backend directory**
+
+```sh
+cd backend
+```
+
+**3. Create and activate a virtual environment**
+
+Windows:
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**4. Install dependencies**
+
+```sh
+pip install -r requirements-dev.txt
+pip install geopy==2.5.0
+```
+
+**5. Configure environment variables**
+
+Copy the example environment file:
+
+Windows:
+```powershell
+Copy-Item .env.example .env
+```
+
+macOS/Linux:
+```sh
+cp .env.example .env
+```
+
+Update `.env` with your Gmail address and Gmail app password if you want email verification codes sent through Gmail. Otherwise, verification codes will be printed in the Flask terminal.
+
+**6. Configure PostgreSQL**
+
+Make sure PostgreSQL is running and configure the database connection in `db.py` to match your local PostgreSQL credentials.
+
+**7. Start the backend**
+
+```sh
+python app.py
+```
+
+The Flask backend runs at `http://localhost:8000`.
+
+**8. Run backend tests**
+
+```sh
+python -m pytest tests -v
+```
+
+
 ## Documents
 
 ### UML Diagram
