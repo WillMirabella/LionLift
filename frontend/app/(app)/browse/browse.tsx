@@ -7,65 +7,63 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "../../../constants/colors";
 import { useFocusEffect } from "expo-router";
 import { screenStyles } from '../../../constants/screen-styles';
-
-const API_URL = process.env.EXPO_PUBLIC_API_URL;
+import { User } from "../../../models/user";
+import { getSelf, getUsers, getAllMilesAway } from "../../../services/user-service";
 
 export default function BrowseScreen() {
   const [expanded, setExpanded] = useState(false);
-  
-  const handleGetUsers = async () => {
-    try {
-      const response = await fetch(`${API_URL}/api/users`, {
-        method: 'GET',
-        headers: {
-        'Content-Type': 'application/json',
-      },
-      });
-
-      const result = await response.json();
-      if (result['error']!=null){
-        console.log(result['error']);
-      } else {
-        return result
-      }
-    } catch (error) {
-      console.error('Error submitting data:', error);
-    }
-  };
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [milesAway, setMilesAway] = useState<Record<number, number | null>>({});
 
   useFocusEffect(
     useCallback(() => {
-      handleGetUsers().then((result) => {
-        if (result) setUsers(result);
-      });
+      let isActive = true;
+
+      const loadData = async () => {
+        const [fetchedUsers, currentUser] = await Promise.all([ getUsers(), getSelf() ]);
+
+        if (!isActive) return;
+
+        setUsers(fetchedUsers);
+
+        if (currentUser && fetchedUsers.length > 0) {
+          const distanceMap = await getAllMilesAway(currentUser, fetchedUsers);
+          if (isActive) setMilesAway(distanceMap);
+        }
+      };
+
+      loadData();
+
+      return () => {
+        isActive = false;
+      };
     }, [])
   );
 
   return (
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <SafeAreaView
-          style={styles.sheet}
-          edges={["top", "left", "right"]}
-        >
-          <View style={styles.sheet}>
-            <View style={styles.headingContainer}>
-              <Text style={styles.heading}>Browse</Text>
-              <IconButton
-                icon={expanded ? "contract" : "expand"}
-                onPress={() => setExpanded((prev) => !prev)}
-              />
-            </View>
-            <FlatList
-              style={screenStyles.screen}
-              contentContainerStyle={screenStyles.content}
-              data={users}
-              renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
-              keyExtractor={(item, index) => item["id"]}
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaView
+        style={styles.sheet}
+        edges={["top", "left", "right"]}
+      >
+        <View style={styles.sheet}>
+          <View style={styles.headingContainer}>
+            <Text style={styles.heading}>Browse</Text>
+            <IconButton
+              icon={expanded ? "contract" : "expand"}
+              onPress={() => setExpanded((prev) => !prev)}
             />
           </View>
-        </SafeAreaView>
-      </GestureHandlerRootView>
+          <FlatList
+            style={screenStyles.screen}
+            contentContainerStyle={screenStyles.content}
+            data={users}
+            renderItem={({ item }) => <UserCard user={item} expanded={expanded} milesAway={milesAway[item["id"]]} />}
+            keyExtractor={(item, index) => item["id"]}
+          />
+        </View>
+      </SafeAreaView>
+    </GestureHandlerRootView>
   );
 }
 const styles = StyleSheet.create({
@@ -74,7 +72,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
     overflow: 'hidden',
   },
-   headingContainer: {
+  headingContainer: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

@@ -5,6 +5,9 @@ from schedule_similarity import parse_schedule, schedule_similarity
 from signed_in import current_user
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
                          user_distance, user_location)
+from services.location import miles_away as miles_away_service
+from geopy.exc import GeopyError
+from services.location import address_to_lat_long
 
 # Blueprint for browsing users, with filtering and sorting. It shares the
 # /api/users prefix with routes/users.py but lives in its own file.
@@ -199,11 +202,25 @@ def update_my_profile():
         "grad_year",
         "preferred_payment",
         "phone",
+        "street",
+        "city",
+        "state",
+        "zip",
     ]
 
     for field in updatable_fields:
         if field in data:
             user[field] = data[field]
+
+    try:
+        user["latitude"], user["longitude"] = address_to_lat_long(
+            data.get('street'), 
+            data.get('city'), 
+            data.get('state'), 
+            data.get('zip')
+        )
+    except GeopyError:
+        user["latitude"], user["longitude"] = None, None
 
     db.update_user(user)
     user.pop("password", None)
@@ -247,3 +264,18 @@ def user_profile(user_id):
     for field in PRIVATE_FIELDS:
         user.pop(field, None)
     return jsonify(user)
+    
+@browse_bp.post("miles-away")
+def miles_away():
+    data = request.get_json(silent=True) or {}
+    lat1 = data.get("lat1")
+    lon1 = data.get("lon1")
+    lat2 = data.get("lat2")
+    lon2 = data.get("lon2")
+
+    # Reject missing or (0, 0) default coordinates
+    if not all([lat1, lon1, lat2, lon2]):
+        return jsonify({"miles": None, "error": "Missing valid coordinates"}), 400
+
+    distance = miles_away_service(lat1, lon1, lat2, lon2)
+    return jsonify({"miles": round(distance, 1)})

@@ -19,8 +19,8 @@ import { router } from "expo-router";
 import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import IconButton from "../components/buttons/icon-button";
-import * as SecureStore from 'expo-secure-store';
 import Map from "../components/map";
+import { getToken } from "../services/user-service";
 
 function handleSignOut() {
   router.replace({
@@ -59,7 +59,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     street: u.street || "-",
     city: u.city || "-",
     state: u.state || "-",
-    zipCode: u.zip_code || "-",
+    zipCode: u.zip || "-",
     make: u.car?.make || "-",
     model: u.car?.model || "-",
     year: String(u.car?.year || "2020"),
@@ -158,15 +158,6 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
       ...previous,
       [field]: value,
     }));
-  };
-
-  const getToken = async () => {
-    try {
-      return await SecureStore.getItemAsync("token");
-    } catch (error) {
-      console.error('Error retrieving token:', error);
-      return null;
-    }
   };
 
   const revealPrivateFields = async () => {

@@ -15,14 +15,12 @@ type Props = {
   user: string
   expanded?: boolean;
   mapMode?: boolean;
+  milesAway?: number;
 };
 
 
 
-export default function UserCard({ user, expanded=false, mapMode=false}: Props) {
-
-  const isMapMode = mapMode ?? false;
-
+export default function UserCard({ user, expanded=false, mapMode=false, milesAway=0}: Props) {
   return (
     <Pressable 
       style={styles(mapMode).card} 
@@ -41,7 +39,7 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
-                <Text style={styles(mapMode).subheading}>4 miles away</Text> 
+                <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
                 <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
         </View>

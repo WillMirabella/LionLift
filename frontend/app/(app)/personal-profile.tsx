@@ -1,20 +1,11 @@
 import { useEffect, useState } from "react";
 import ProfileScreen from "../../components/profile";
 import { ActivityIndicator, View } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import { getToken } from "../../services/user-service";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function PersonalProfileScreen() {
-  const getToken = async () => {
-    try {
-      return await SecureStore.getItemAsync("token");
-    } catch (error) {
-      console.error('Error retrieving token:', error);
-      return null;
-    }
-  };
-
   const [isLoading, setLoading] = useState(true);
   const handleGetSelf = async () => {
     try {
