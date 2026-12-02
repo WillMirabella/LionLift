@@ -21,7 +21,7 @@ import CustomTextInput from "../components/custom-text-input";
 import { User } from "../models/user";
 import IconButton from "../components/buttons/icon-button";
 import * as SecureStore from 'expo-secure-store';
-import { Ionicons } from "@expo/vector-icons";
+import Map from "../components/map";
 
 function handleSignOut() {
   router.replace({
@@ -41,10 +41,10 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
-  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car } = user
+  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car, latitude, longitude } = user
 
   console.log("ProfileScreen user:", user);
-
+  
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
   // Track profile editing mode
@@ -314,7 +314,13 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     // Card 3: Map
     <View style={styles.card}>
       <Text style={styles.heading}>Map</Text>
-      <View style={styles.map}></View>
+      <View style={styles.map}>
+        <Map
+          isMini={true}
+          startingLatitude={latitude}
+          startingLongitude={longitude}
+        />
+      </View>
     </View>,
   ];
 
@@ -489,8 +495,8 @@ const styles = StyleSheet.create({
   map: {
     borderRadius: 8,
     flex: 1,
-    marginTop: 24,
-    backgroundColor: colors.border,
+    marginTop: 8,
+    overflow: 'hidden',
   },
 
   editableRow: {

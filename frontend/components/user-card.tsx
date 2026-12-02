@@ -9,7 +9,7 @@ import { router } from "expo-router";
 import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
-import { map } from "../eslint.config";
+import Map from "../components/map"
 
 type Props = {
   user: string
@@ -48,7 +48,13 @@ export default function UserCard({ user, expanded=false, mapMode=false}: Props) 
 
         <DaySchedule></DaySchedule>
         
-        {expanded && <View style={styles(mapMode).map}></View>}
+        {expanded && <View style={styles(mapMode).map}>
+          <Map
+            isMini={true}
+            startingLatitude={user["latitude"]}
+            startingLongitude={user["longitude"]}
+          />
+        </View>}
         
     </Pressable>
   );
