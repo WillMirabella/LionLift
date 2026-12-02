@@ -18,7 +18,6 @@ import RevealableLabeledText from "../components/revealable-text";
 import { router } from "expo-router";
 import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
-import { User } from "../models/user";
 import IconButton from "../components/buttons/icon-button";
 import * as SecureStore from 'expo-secure-store';
 import Map from "../components/map";
@@ -42,8 +41,6 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
   const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car, latitude, longitude } = user
-
-  console.log("ProfileScreen user:", user);
   
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 

@@ -6,9 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "../../../constants/colors";
 import { useFocusEffect } from "expo-router";
-import UserViewSelector from "../../../components/user-view-selector";
 import { screenStyles } from '../../../constants/screen-styles';
-import { User } from "../../../models/user";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -63,7 +61,7 @@ export default function BrowseScreen() {
               contentContainerStyle={screenStyles.content}
               data={users}
               renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
-              keyExtractor={(item : string) => item}
+              keyExtractor={(item, index) => item["id"]}
             />
           </View>
         </SafeAreaView>
