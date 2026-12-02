@@ -40,7 +40,8 @@ export default function BrowseScreen() {
           [user["scheduleStart"], user["scheduleEnd"]],
           user["address"],
           user["preferredPayment"],
-          user["carId"]
+          user["carId"],
+          user["id"]
         ));
         console.log(usersMap);
         return usersMap;
@@ -76,7 +77,7 @@ export default function BrowseScreen() {
               contentContainerStyle={screenStyles.content}
               data={users}
               renderItem={({ item }) => <UserCard user={item} expanded={expanded} />}
-              keyExtractor={(item : User) => item.email}
+              keyExtractor={(item : User) => String(item.id)}
             />
           </View>
         </SafeAreaView>
