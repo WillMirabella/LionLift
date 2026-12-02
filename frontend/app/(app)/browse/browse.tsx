@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { FlatList, View, StyleSheet, Text } from "react-native";
 import UserCard from "../../../components/user-card";
 import IconButton from "../../../components/buttons/icon-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "../../../constants/colors";
-import { router, Tabs } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import UserViewSelector from "../../../components/user-view-selector";
 import { screenStyles } from '../../../constants/screen-styles';
 import { User } from "../../../models/user";
@@ -15,12 +15,13 @@ const API_URL = process.env.EXPO_PUBLIC_API_URL;
 export default function BrowseScreen() {
   const [expanded, setExpanded] = useState(false);
   
-  // Trys to v{erify a verification code
   const handleGetUsers = async () => {
     try {
       const response = await fetch(`${API_URL}/api/users`, {
         method: 'GET',
-        headers: {'Content-Type': 'application/json',},
+        headers: {
+        'Content-Type': 'application/json',
+      },
       });
 
       const result = await response.json();
@@ -35,11 +36,13 @@ export default function BrowseScreen() {
   };
   const [users, setUsers] = useState([]);
 
-  useEffect(() => {
-    handleGetUsers().then((result) => {
-      setUsers(result);
-    });
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      handleGetUsers().then((result) => {
+        if (result) setUsers(result);
+      });
+    }, [])
+  );
 
   return (
       <GestureHandlerRootView style={{ flex: 1 }}>

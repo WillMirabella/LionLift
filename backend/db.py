@@ -118,17 +118,34 @@ def insert_user(u):
 def update_user(u):
     query = """
         UPDATE users
-        SET first_name = %s, last_name = %s, phone = %s, gender = %s, grad_year = %s, major = %s, street = %s, city = %s, state = %s, zip = %s, longitude = %s, latitude = %s, schedule = %s, preferred_payment = %s, car_id = %s
+        SET first_name = %s, last_name = %s, description = %s, phone = %s,
+            gender = %s, grad_year = %s, major = %s, street = %s, city = %s,
+            state = %s, zip = %s, longitude = %s, latitude = %s, schedule = %s,
+            preferred_payment = %s, car_id = %s
         WHERE email = %s;
     """
     new_user_data = (
-        u.first_name, u.last_name, u.phone, u.gender, u.grad_year, u.major, u.street, u.city, 
-        u.state, u.zip, u.longitude, u.latitude, u.schedule, u.preferred_payment, u.car_id, 
-        u.email
+        u.get("first_name"),
+        u.get("last_name"),
+        u.get("description"),
+        u.get("phone"),
+        u.get("gender"),
+        u.get("grad_year"),
+        u.get("major"),
+        u.get("street"),
+        u.get("city"),
+        u.get("state"),
+        u.get("zip"),
+        u.get("longitude"),
+        u.get("latitude"),
+        u.get("schedule"),
+        u.get("preferred_payment"),
+        u.get("car_id"),
+        u.get("email"),
     )
     conn = get_connection()
     curr = conn.cursor()
-    curr.execute(query,new_user_data)
+    curr.execute(query, new_user_data)
     conn.commit()
     conn.close()
 

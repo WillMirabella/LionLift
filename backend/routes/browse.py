@@ -180,6 +180,36 @@ def my_profile():
     user["schedule_hours"] = _schedule_hours(user)
     return jsonify(user)
 
+# Updates the signed-in user's own profile, everything except the email and password.
+# Needs the token from /api/auth/login in an Authorization: Bearer header.
+@browse_bp.post("/update")
+def update_my_profile():
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in to update your profile"}), 401
+
+    data = request.get_json(silent=True) or {}
+    
+    updatable_fields = [
+        "first_name",
+        "last_name",
+        "description",
+        "gender",
+        "major",
+        "grad_year",
+        "preferred_payment",
+        "phone",
+    ]
+
+    for field in updatable_fields:
+        if field in data:
+            user[field] = data[field]
+
+    db.update_user(user)
+    user.pop("password", None)
+    user["schedule_hours"] = _schedule_hours(user)
+    return jsonify(user)
+
 
 # The car a user drives as a dict, or None if they don't have one
 def _car(user):

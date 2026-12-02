@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../components/schedule/complex-schedule";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import RevealableLabeledText from "../components/revealable-text";
 import { router } from "expo-router";
 import Stepper from "../components/stepper";
@@ -21,8 +21,9 @@ import CustomTextInput from "../components/custom-text-input";
 import { User } from "../models/user";
 import IconButton from "../components/buttons/icon-button";
 import * as SecureStore from 'expo-secure-store';
+import { Ionicons } from "@expo/vector-icons";
 
-function handleSignOut(){
+function handleSignOut() {
   router.replace({
     pathname: '../sign-in',
   });
@@ -33,34 +34,45 @@ type Props = {
   isPersonal?: boolean;
 };
 
-export default function ProfileScreen({ user, isPersonal=false}: Props) {
+export default function ProfileScreen({ user, isPersonal = false }: Props) {
   // Track the current carousel page
   const [activeIndex, setActiveIndex] = useState(0);
   // reference: https://docs.expo.dev/router/reference/url-parameters/
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
-  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, carId } = user
+  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment } = user
 
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
 
-  // Profile information
-  const [profile, setProfile] = useState({
-    name: first_name + " " + last_name,
-    description: description || "No description available.",
-    gender: gender || "-",
-    major: major || "-",
-    gradYear: grad_year || "-",
-    preferredPayment: preferred_payment || "-",
-    phone: phone || "-",
-    email: email || "-",
+  const mapUserToProfile = (u: any = {}) => ({
+    name: [u.first_name, u.last_name].filter(Boolean).join(" "),
+    description: u.description || "No description available.",
+    gender: u.gender || "-",
+    major: u.major || "-",
+    gradYear: String(u.grad_year || "2030"),
+    preferredPayment: u.preferred_payment || "-",
+    phone: u.phone || "-",
+    email: u.email || "-",
   });
 
+  // Profile information
+  const [profile, setProfile] = useState(() => mapUserToProfile(user));
+
   // Temporary profile information while editing
-  const [draftProfile, setDraftProfile] = useState(profile);
+  const [draftProfile, setDraftProfile] = useState(() => mapUserToProfile(user));
+
+  // Keep state in sync if parent passes an updated `user` prop
+  useEffect(() => {
+    if (user && !isEditing) {
+      const mapped = mapUserToProfile(user);
+      setProfile(mapped);
+      setDraftProfile(mapped);
+    }
+  }, [user]);
 
   // Enable editing
   const startEditing = () => {
@@ -69,10 +81,51 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
   };
 
   // Save profile changes
-  const saveProfile = () => {
+  const saveProfile = async () => {
     Keyboard.dismiss();
-    setProfile({ ...draftProfile });
-    setIsEditing(false);
+
+    const nameParts = (draftProfile.name || "").trim().split(/\s+/);
+    const first_name = nameParts[0] || "";
+    const last_name = nameParts.slice(1).join(" ");
+    const cleanValue = (val: string) => (val === "-" || val.trim() === "" ? null : val.trim());
+
+    try {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/users/update`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          first_name,
+          last_name,
+          description:
+            draftProfile.description === "No description available."
+              ? null
+              : cleanValue(draftProfile.description),
+          gender: cleanValue(draftProfile.gender),
+          major: cleanValue(draftProfile.major),
+          grad_year: cleanValue(draftProfile.gradYear),
+          preferred_payment: cleanValue(draftProfile.preferredPayment),
+          phone: cleanValue(draftProfile.phone),
+        }),
+      });
+
+      const updatedUser = await response.json();
+
+      if (!response.ok) {
+        console.error("Failed to update profile:", updatedUser);
+        return;
+      }
+
+      const normalizedUser = mapUserToProfile(updatedUser);
+      setProfile(normalizedUser);
+      setDraftProfile(normalizedUser);
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Network error updating profile:", err);
+    }
   };
 
   // Cancel profile changes
@@ -103,16 +156,16 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
   };
 
   const revealPrivateFields = async () => {
-      const token = await getToken();
-      const response = await fetch(`${API_URL}/api/contacts/${id}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-      });
-      const result = await response.json();
-      setRevealedData(result); 
+    const token = await getToken();
+    const response = await fetch(`${API_URL}/api/contacts/${id}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+    const result = await response.json();
+    setRevealedData(result);
   };
   const [revealedData, setRevealedData] = useState<{ email?: string; phone?: string }>({});
 
@@ -124,19 +177,19 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
     if (isEditing) {
       return (
         <View style={styles.editableRow}>
-          <Text style={{fontSize: 18, fontWeight: "700", color: colors.primary,}}>
+          <Text style={{ fontSize: 18, fontWeight: "700", color: colors.primary, }}>
             {label}
           </Text>
-          <View style={{flex: 1}}>
+          <View style={{ flex: 1 }}>
             <CustomTextInput
-              label= {""}
+              label={""}
               value={draftProfile[field]}
               placeholder={`Enter ${label.toLowerCase()}`}
               onChangeText={(text) => updateField(field, text)}
               keyboardType={
-                field === "phone" ? "phone-pad" : 
-                field === "gradYear" ? "numeric" : 
-                "default"
+                field === "phone" ? "phone-pad" :
+                  field === "gradYear" ? "numeric" :
+                    "default"
               }
               returnKeyType="done"
               onSubmitEditing={() => Keyboard.dismiss()}
@@ -144,23 +197,23 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
           </View>
         </View>
       );
-    } else if (label=="Email" || label=="Phone Number"){
-        return (
+    } else if (label == "Email" || label == "Phone Number") {
+      return (
         <RevealableLabeledText
           label={label}
           value={revealedData[field] ?? profile[field]}
           onReveal={revealPrivateFields}
         />
-        );
-    } else{
-        return (
+      );
+    } else {
+      return (
         <LabeledText
           label={label}
           value={profile[field]}
         />
-        );
+      );
     }
-    
+
   };
 
   // Profile carousel cards
@@ -168,25 +221,23 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
     // Card 1: About
     <View style={styles.card}>
       <ScrollView
-          style={{ flex: 1 }}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          automaticallyAdjustKeyboardInsets={true}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="interactive"
-          showsVerticalScrollIndicator={true}
-          nestedScrollEnabled
-        >
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        automaticallyAdjustKeyboardInsets={true}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={true}
+        nestedScrollEnabled
+      >
         {isEditing ? (
           <View>
             <Text style={styles.heading}>About</Text>
 
             {/* Editable description */}
             <CustomTextInput
-              label= {""}
-              value={description || "No description available."}
-              onChangeText={(text) =>
-                updateField("description", text)
-              }
+              label={""}
+              value={draftProfile.description}
+              onChangeText={(text) => updateField("description", text)}
               multiline
               returnKeyType="return"
               placeholder="Enter your description"
@@ -211,19 +262,38 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
         {renderField("Major", "major")}
         {renderField("Graduation Year", "gradYear")}
         {renderField("Preferred Payment", "preferredPayment")}
+        {renderField("Driver", "")}
 
         <Divider />
 
         {renderField("Phone Number", "phone")}
-        {renderField("Email", "email")}
+        <RevealableLabeledText
+          label={"Email"}
+          value={email}
+          onReveal={revealPrivateFields}
+        />
 
-        </ScrollView>
+        {isPersonal && (
+          <>
+            <Divider />
+            <Text style={styles.heading}>About (Hidden)</Text>
+            <Text style={styles.subheading}>Your info not available to other users</Text>
+            <Divider />
+
+            {renderField("Street", "street")}
+            {renderField("City", "city")}
+            {renderField("State", "state")}
+            {renderField("Zip Code", "Zip Code")}
+          </>
+
+        )}
+      </ScrollView>
     </View>,
 
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
-          <ComplexSchedule />
+        <ComplexSchedule />
       </View>
     </View>,
 
@@ -240,39 +310,39 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
         style={styles.screen}
         edges={["top", "left", "right"]}
       >
-          {!isEditing ? (
-            <View style={{flexDirection: isPersonal ? "row-reverse" : "row", paddingHorizontal: 24, paddingVertical:6, gap:12}}>
-                {!isPersonal && (
-                  <IconButton
-                    icon="arrow-back"
-                    onPress={router.back}
-                  />
-                )}
-                {isPersonal && (
-                  <IconButton
-                    icon="exit"
-                    onPress={handleSignOut}
-                  />
-                )}
-                {isPersonal && (
-                  <IconButton
-                    icon={"pencil"}
-                    onPress={startEditing}
-                  />
-                )}
-            </View>
-          ):(
-            <View style={{flexDirection:"row-reverse", paddingRight:24, gap:12 }}>
+        {!isEditing ? (
+          <View style={{ flexDirection: isPersonal ? "row-reverse" : "row", paddingHorizontal: 24, paddingVertical: 6, gap: 12 }}>
+            {!isPersonal && (
               <IconButton
-                icon={"checkmark"}
-                onPress={saveProfile}
+                icon="arrow-back"
+                onPress={router.back}
               />
+            )}
+            {isPersonal && (
               <IconButton
-                icon={"close"}
-                onPress={cancelEditing}
+                icon="exit"
+                onPress={handleSignOut}
               />
-            </View>
-          )}
+            )}
+            {isPersonal && (
+              <IconButton
+                icon={"pencil"}
+                onPress={startEditing}
+              />
+            )}
+          </View>
+        ) : (
+          <View style={{ flexDirection: "row-reverse", paddingRight: 24, gap: 12 }}>
+            <IconButton
+              icon={"checkmark"}
+              onPress={saveProfile}
+            />
+            <IconButton
+              icon={"close"}
+              onPress={cancelEditing}
+            />
+          </View>
+        )}
         {/* Profile Header */}
         <View
           style={{
@@ -289,7 +359,7 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
 
           {/* Editable Profile Name */}
           {isEditing ? (
-            <View style={{flex: 1}}>
+            <View style={{ flex: 1 }}>
               <CustomTextInput
                 label=""
                 value={draftProfile.name}
@@ -308,14 +378,14 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
           )}
         </View>
         <Stepper
-          step={activeIndex+1}
+          step={activeIndex + 1}
           steps={3}
           dontFillPrevious={true}
         />
         {/* Carousel */}
         <Carousel
           data={cards}
-          style={{ flex: 1}}
+          style={{ flex: 1 }}
           onSnapToItem={(index) => {
             Keyboard.dismiss();
             setActiveIndex(index);
