@@ -34,7 +34,6 @@ export default function NavBar() {
         },
       }}
     >
-      <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen
         name="browse"
         options={{

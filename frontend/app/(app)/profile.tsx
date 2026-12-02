@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../../components/schedule/complex-schedule";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import RevealableLabeledText from "../../components/revealable-text";
 import { router } from "expo-router";
 import Stepper from "../../components/stepper";
@@ -21,6 +21,22 @@ import CustomTextInput from "../../components/custom-text-input";
 import { User } from "../../models/user";
 import { useLocalSearchParams } from 'expo-router';
 import IconButton from "../../components/buttons/icon-button";
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL;
+
+function toProfile(user: any) {
+  return {
+    name: [user.firstName, user.lastName].filter(Boolean).join(" ") || "N/A",
+    description: user.description || "No description available.",
+    age: "20",
+    gender: user.gender || "N/A",
+    major: user.major || "N/A",
+    gradYear: user.gradYear ? String(user.gradYear) : "N/A",
+    preferredPayment: user.preferredPayment || "N/A",
+    phone: user.phone || "(987) 654-3210",
+    email: user.email || "placeholder@example.com",
+  };
+}
 
 function handleSignOut(){
   router.replace({
@@ -36,26 +52,51 @@ export default function ProfileScreen() {
   // reference: https://docs.expo.dev/router/reference/url-parameters/
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   const { user } = useLocalSearchParams<{ user: string }>();
-  const { firstName, lastName, phone, email, gender, description, gradYear, major, schedule, preferredPayment, carId } = JSON.parse(user);
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
 
   // Profile information
-  const [profile, setProfile] = useState({
-    name: firstName + " " + lastName,
-    description: description || "No description available.",
-    age: "20",
-    gender: gender || "N/A",
-    major: major || "N/A",
-    gradYear: gradYear || "N/A",
-    preferredPayment: preferredPayment || "N/A",
-    phone: phone || "(987) 654-3210",
-    email: email || "placeholder@example.com",
-  });
+  const [profile, setProfile] = useState(() => toProfile(user ? JSON.parse(user) : {}));
 
   // Temporary profile information while editing
   const [draftProfile, setDraftProfile] = useState(profile);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadProfile = async () => {
+      if (user) {
+        setProfile(toProfile(JSON.parse(user)));
+        setIsEditing(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/api/users/me`);
+        const result = await response.json();
+        if (cancelled) return;
+        if (!response.ok) {
+          console.error("Error loading profile:", result.error);
+          return;
+        }
+        setProfile(toProfile({
+          ...result,
+          firstName: result.first_name,
+          lastName: result.last_name,
+          gradYear: result.grad_year,
+          preferredPayment: result.preferred_payment,
+        }));
+      } catch (error) {
+        console.error("Error loading profile:", error);
+      }
+    };
+
+    loadProfile();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   // Enable editing
   const startEditing = () => {
@@ -154,7 +195,7 @@ export default function ProfileScreen() {
             {/* Editable description */}
             <CustomTextInput
               label= {""}
-              value={description || "No description available."}
+              value={draftProfile.description}
               onChangeText={(text) =>
                 updateField("description", text)
               }
