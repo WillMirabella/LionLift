@@ -144,6 +144,23 @@ def client():
     return app.test_client()
 
 
+# Authorization header with a real sign-in token for the email, the same kind
+# /api/auth/login gives the app
+def auth_header(email="jmb5521@psu.edu"):
+    from app import app
+    from flask_jwt_extended import create_access_token
+    with app.app_context():
+        return {"Authorization": f"Bearer {create_access_token(identity=email)}"}
+
+
+# The test client, signed in. Every request it sends carries a token unless
+# the test passes its own Authorization header (an empty one signs out).
+@pytest.fixture
+def logged_in_client(client):
+    client.environ_base["HTTP_AUTHORIZATION"] = auth_header()["Authorization"]
+    return client
+
+
 # Builds a User with every field filled in, in the order User() takes them.
 # User doesn't save itself; call save_user to put it in the database.
 def _build_user(email="jmb5521@psu.edu", password=None, **changes):

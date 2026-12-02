@@ -116,6 +116,9 @@ def insert_user(u):
 
 # Updates a row of the user relation
 def update_user(u):
+    if not isinstance(u, dict):
+        u = vars(u)
+
     query = """
         UPDATE users
         SET first_name = %s, last_name = %s, description = %s, phone = %s,
@@ -183,7 +186,7 @@ def get_user_by_email(email):
 # Returns every user's locations
 def get_users_locations():
     query = """
-            SELECT first_name, last_name, latitude, longitude
+            SELECT latitude, longitude
             FROM users 
         """
     conn = get_connection()
@@ -197,13 +200,11 @@ def get_users_locations():
 
     return [
         (
-            first_name,
-            last_name,
             round(float(lat) + random.uniform(-offset, offset), 5),
             round(float(lng) + random.uniform(-offset, offset), 5),
         )
-        for first_name, last_name, lat, lng in rows
-        if first_name is not None and last_name is not None and lat is not None and lng is not None
+        for lat, lng in rows
+        if lat is not None and lng is not None
     ]
 
 # Returns every row in the users relation, ordered by id, with the columns in

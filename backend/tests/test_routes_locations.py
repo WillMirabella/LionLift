@@ -7,6 +7,12 @@ import db
 URL = "/api/users/all-locations"
 
 
+# The map needs a login, so every test here is signed in
+@pytest.fixture(autouse=True)
+def _signed_in(logged_in_client):
+    return logged_in_client
+
+
 def test_returns_a_list_of_points(client, monkeypatch):
     monkeypatch.setattr(db, "get_users_locations", lambda: [(40.1, -75.1), (39.95, -75.16)])
     response = client.get(URL)
@@ -42,8 +48,8 @@ def test_no_personal_details(client, save_user):
         assert all(isinstance(value, float) for value in point)
 
 
-# Known gap: every user's area is visible to anyone, signed in or not
-@pytest.mark.xfail(reason="all-locations doesn't require a login token")
-def test_locations_need_sign_in(client, monkeypatch):
+# Every user's area is only visible to someone signed in
+@pytest.mark.parametrize("header", ["", "Bearer not-a-token"])
+def test_locations_need_sign_in(client, monkeypatch, header):
     monkeypatch.setattr(db, "get_users_locations", lambda: [(40.1, -75.1)])
-    assert client.get(URL).status_code == 401
+    assert client.get(URL, headers={"Authorization": header}).status_code == 401

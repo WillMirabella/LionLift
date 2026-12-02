@@ -42,7 +42,7 @@ export default function Map({isMini = false, startingLatitude = 40.11533, starti
 
           if (!isActive) return;
 
-          setUsers(fetchedUsers);
+          setUsers([...fetchedUsers, currentUser].filter((user: any) => user?.latitude != null) as User[]);
           setSelf(currentUser)
 
           if (currentUser && fetchedUsers.length > 0) {

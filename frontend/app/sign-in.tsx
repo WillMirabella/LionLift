@@ -16,7 +16,7 @@ import SmallButton from "../components/buttons/small-button";
 import Divider from "../components/divider";
 import { KeyboardAvoidingView } from "react-native";
 import * as SecureStore from 'expo-secure-store';
-
+import { setToken } from "../api/session";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -48,7 +48,9 @@ export default function SignInScreen() {
       console.log(result['error']);
       setErrorText(result['error']);
     }
-    else {
+    else{
+      // Keeps the token so the protected screens and routes work
+      setToken(result['token']);
       await SecureStore.setItemAsync('token', result.token);
       router.replace({
         pathname: '/(app)/browse',
