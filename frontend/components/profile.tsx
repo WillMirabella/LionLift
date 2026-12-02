@@ -64,7 +64,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     model: u.car?.model || "-",
     year: String(u.car?.year || "2020"),
     color: u.car?.color || "-",
-    schedule_hours: u.schedule_hours || "-",
+    schedule_hours: u.schedule_hours || [null, null, null, null, null],
   });
 
   // Profile information
@@ -302,7 +302,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
-        <ComplexSchedule isEditing={isEditing} value={draftProfile.schedule_hours} />
+        <ComplexSchedule isEditing={isEditing} schedule={draftProfile.schedule_hours} />
       </View>
     </View>,
 
