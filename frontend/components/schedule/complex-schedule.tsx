@@ -3,9 +3,9 @@ import { colors } from "../../constants/colors";
 import { usePanGesture, GestureDetector, GestureHandlerRootView, Gesture, Touchable } from 'react-native-gesture-handler';
 import { useState } from "react";
 
-var schedule = [[12.5, 15], [13, 16], [9, 18], null, [12, 13]];
-
-export default function ComplexSchedule({ isEditing }: { isEditing: boolean }) {
+export default function ComplexSchedule({ isEditing, value }: { isEditing: boolean; value: object }) {
+  console.log("ComplexSchedule value prop:", value);
+  var schedule: ([number, number] | null)[] = value|| [null, null, null, null, null]; // Initialize with 5 days of null if no value is provided
 
   const startTime = 8; // 8 AM
   const endTime = 20; // 8 PM
@@ -97,6 +97,8 @@ export default function ComplexSchedule({ isEditing }: { isEditing: boolean }) {
         }
 
         updateFilledSlots();
+        console.log("Updated schedule:", schedule);
+        value = JSON.stringify(schedule) as unknown as [number, number][]; // Update the value prop with the new schedule
       }
     };
 

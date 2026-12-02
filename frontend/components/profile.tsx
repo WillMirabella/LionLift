@@ -41,7 +41,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
   const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car, latitude, longitude } = user
-  
+
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
   // Track profile editing mode
@@ -64,6 +64,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     model: u.car?.model || "-",
     year: String(u.car?.year || "2020"),
     color: u.car?.color || "-",
+    schedule_hours: u.schedule_hours || "-",
   });
 
   // Profile information
@@ -96,6 +97,10 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     const last_name = nameParts.slice(1).join(" ");
     const cleanValue = (val: string) => (val === "-" || val.trim() === "" ? null : val.trim());
 
+    console.log("Saving schedule:", {
+      schedule_hours: draftProfile.schedule_hours,
+    });
+
     try {
       const token = await getToken();
       const response = await fetch(`${API_URL}/api/users/update`, {
@@ -116,6 +121,8 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           grad_year: cleanValue(draftProfile.gradYear),
           preferred_payment: cleanValue(draftProfile.preferredPayment),
           phone: cleanValue(draftProfile.phone),
+          schedule: draftProfile.schedule_hours,
+          schedule_hours: draftProfile.schedule_hours,
         }),
       });
 
@@ -304,7 +311,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
-        <ComplexSchedule isEditing={isEditing} />
+        <ComplexSchedule isEditing={isEditing} value={draftProfile.schedule_hours} />
       </View>
     </View>,
 
