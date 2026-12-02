@@ -41,7 +41,9 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
-  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment } = user
+  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car } = user
+
+  console.log("ProfileScreen user:", user);
 
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -57,6 +59,14 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     preferredPayment: u.preferred_payment || "-",
     phone: u.phone || "-",
     email: u.email || "-",
+    street: u.street || "-",
+    city: u.city || "-",
+    state: u.state || "-",
+    zipCode: u.zip_code || "-",
+    make: u.car?.make || "-",
+    model: u.car?.model || "-",
+    year: String(u.car?.year || "2020"),
+    color: u.car?.color || "-",
   });
 
   // Profile information
@@ -262,7 +272,6 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         {renderField("Major", "major")}
         {renderField("Graduation Year", "gradYear")}
         {renderField("Preferred Payment", "preferredPayment")}
-        {renderField("Driver", "")}
 
         <Divider />
 
@@ -272,21 +281,26 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           value={email}
           onReveal={revealPrivateFields}
         />
+      </ScrollView>
+    </View>,
 
-        {isPersonal && (
-          <>
-            <Divider />
-            <Text style={styles.heading}>About (Hidden)</Text>
-            <Text style={styles.subheading}>Your info not available to other users</Text>
-            <Divider />
-
-            {renderField("Street", "street")}
-            {renderField("City", "city")}
-            {renderField("State", "state")}
-            {renderField("Zip Code", "Zip Code")}
-          </>
-
-        )}
+    // Card 1.25: Car Info (only for personal profile)
+    <View style={styles.card}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        automaticallyAdjustKeyboardInsets={true}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={true}
+        nestedScrollEnabled
+      >
+        <Text style={styles.heading}>Car Information</Text>
+        
+        {renderField("Make", "make")}
+        {renderField("Model", "model")}
+        {renderField("Year", "year")}
+        {renderField("Color", "color")}
       </ScrollView>
     </View>,
 
@@ -303,6 +317,34 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
       <View style={styles.map}></View>
     </View>,
   ];
+
+
+
+  const privateCards = [
+    cards[0],
+    cards[1],
+    cards[2],
+    // Card 1.5: Private Info (only for personal profile)
+    <View style={styles.card}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        automaticallyAdjustKeyboardInsets={true}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={true}
+        nestedScrollEnabled
+      >
+        <Text style={styles.heading}>Private Information</Text>
+        
+        {renderField("Street", "street")}
+        {renderField("City", "city")}
+        {renderField("State", "state")}
+        {renderField("Zip Code", "zipCode")}
+      </ScrollView>
+    </View>,
+    cards[3],
+  ]
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -379,12 +421,12 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         </View>
         <Stepper
           step={activeIndex + 1}
-          steps={3}
+          steps={isPersonal ? privateCards.length : cards.length}
           dontFillPrevious={true}
         />
         {/* Carousel */}
         <Carousel
-          data={cards}
+          data={isPersonal ? privateCards : cards}
           style={{ flex: 1 }}
           onSnapToItem={(index) => {
             Keyboard.dismiss();
