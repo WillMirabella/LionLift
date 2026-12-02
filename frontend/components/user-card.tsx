@@ -9,6 +9,7 @@ import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import { map } from "../eslint.config";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 type Props = {
   expanded?: boolean;
@@ -23,7 +24,9 @@ export default function UserCard({ expanded=false, mapMode=false}: Props) {
   return (
     <View style={styles(mapMode).card} accessibilityRole="button">
         <View style={{ flexDirection: "row" }}>
-            <View style={styles(mapMode).profilePicture}/>
+            <View style={styles(mapMode).profilePicture}>
+            <Ionicons name="person" size={65} color={colors.secondary} />
+            </View>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>Placeholder Name</Text>
                 <Text style={styles(mapMode).subheading}>4 miles away</Text> 
@@ -54,7 +57,9 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: colors.border,
-    marginRight: 16
+    marginRight: 16, 
+    alignItems: "center",
+    justifyContent: "center",
   },
   map: {
     minHeight: 300,

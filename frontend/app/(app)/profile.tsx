@@ -19,6 +19,7 @@ import IconButton from "../../components/buttons/icon-button";
 import { router } from "expo-router";
 import Stepper from "../../components/stepper";
 import CustomTextInput from "../../components/custom-text-input";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 function handleSignOut(){
   router.replace({
@@ -245,7 +246,9 @@ export default function ProfileScreen() {
         >
           {/* Profile Picture */}
           <View style={styles.profilePictureContainer}>
-            <View style={styles.profilePicture} />
+            <View style={styles.profilePicture}>
+              <Ionicons name="person" size={65} color={colors.secondary} />
+            </View>
           </View>
 
           {/* Editable Profile Name */}
@@ -310,6 +313,8 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   heading: {
