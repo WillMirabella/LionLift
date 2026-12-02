@@ -73,7 +73,7 @@ export default function CreateScheduleScreen() {
                   <Text style={styles.heading}>Enter Schedule</Text>
 
                   <View style={styles.map}>
-                    <ComplexSchedule/>
+                    <ComplexSchedule isEditing={true} />
                   </View>
 
                 </View>

@@ -5,7 +5,8 @@ import { useState } from "react";
 
 var schedule = [[12.5, 15], [13, 16], [9, 18], null, [12, 13]];
 
-export default function ComplexSchedule() {
+export default function ComplexSchedule({ isEditing }: { isEditing: boolean }) {
+
   const startTime = 8; // 8 AM
   const endTime = 20; // 8 PM
 
@@ -70,7 +71,9 @@ export default function ComplexSchedule() {
 
     const handleTouchMove = (e: any) => {
       const slotIndex = indexToTime(Math.floor(e.nativeEvent.locationY / slotHeight));
-      console.log(slotIndex);
+      if (!isEditing) {
+        return;
+      }
       // Verify that the slotIndex is within bounds
       if (slotIndex >= 0 && slotIndex < slots.length) {
         const newSlots = [...slots];

@@ -307,7 +307,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
-        <ComplexSchedule />
+        <ComplexSchedule isEditing={isEditing} />
       </View>
     </View>,
 
