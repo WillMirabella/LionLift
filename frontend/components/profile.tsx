@@ -20,6 +20,7 @@ import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import { User } from "../models/user";
 import IconButton from "../components/buttons/icon-button";
+import * as SecureStore from 'expo-secure-store';
 
 function handleSignOut(){
   router.replace({
@@ -39,7 +40,9 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
-  const { id, first_name, last_name, phone, email, gender, description, gradYear, major, schedule, preferred_payment, carId } = user
+  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, carId } = user
+
+  const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
@@ -48,12 +51,12 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
   const [profile, setProfile] = useState({
     name: first_name + " " + last_name,
     description: description || "No description available.",
-    gender: gender || "N/A",
-    major: major || "N/A",
-    gradYear: gradYear || "N/A",
-    preferredPayment: preferred_payment || "N/A",
-    phone: phone || "(987) 654-3210",
-    email: email || "placeholder@example.com",
+    gender: gender || "-",
+    major: major || "-",
+    gradYear: grad_year || "-",
+    preferredPayment: preferred_payment || "-",
+    phone: phone || "-",
+    email: email || "-",
   });
 
   // Temporary profile information while editing
@@ -90,6 +93,29 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
     }));
   };
 
+  const getToken = async () => {
+    try {
+      return await SecureStore.getItemAsync("token");
+    } catch (error) {
+      console.error('Error retrieving token:', error);
+      return null;
+    }
+  };
+
+  const revealPrivateFields = async () => {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/contacts/${id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      const result = await response.json();
+      setRevealedData(result); 
+  };
+  const [revealedData, setRevealedData] = useState<{ email?: string; phone?: string }>({});
+
   // Display editable or regular profile fields
   const renderField = (
     label: string,
@@ -122,7 +148,8 @@ export default function ProfileScreen({ user, isPersonal=false}: Props) {
         return (
         <RevealableLabeledText
           label={label}
-          value={profile[field]}
+          value={revealedData[field] ?? profile[field]}
+          onReveal={revealPrivateFields}
         />
         );
     } else{

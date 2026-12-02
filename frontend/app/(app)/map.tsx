@@ -2,6 +2,7 @@ import MapView, { Marker, Circle, Callout, PROVIDER_GOOGLE } from 'react-native-
 import { useState, useEffect } from "react";
 import {
   View,
+  ActivityIndicator,
   StyleSheet,
   Dimensions,
   Text
@@ -11,12 +12,13 @@ import UserCard from "../../components/user-card";
 import { shadowStyles } from '../../constants/shadow';
 import { Ionicons } from '@expo/vector-icons';
 
-type userLocation = [string, string];
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
+
 export default function MapScreen() {
-  const [userLocations, setUsers] = useState<userLocation[]>([]);
+  const [users, setUsers] = useState([]);
+  const [isLoading, setLoading] = useState(true); 
 
   useEffect(() => {
     handleGetAllUsers();
@@ -25,83 +27,88 @@ export default function MapScreen() {
   // Trys to verify a verification code
   const handleGetAllUsers = async () => {
     try {
-      const response = await fetch(`${API_URL}/api/users/all-locations`, {
+      const response = await fetch(`${API_URL}/api/users/`, {
         method: 'GET',
       });
 
-      const result: userLocation[] = await response.json();
+      const result = await response.json();
       setUsers(result);
+      setLoading(false);
     } catch (error) {
       console.error('Error submitting data:', error);
     }
   }
-
+  
   return (
     <>
-      <MapView
-        style={styles.map}
-        showsPointsOfInterests={false}
-        initialRegion={{
-          latitude: 40.11533,
-          longitude: -75.11078,
-          latitudeDelta: 0.50,
-          longitudeDelta: 0.50,
-        }}
-      >
-        {/* User markers */}
-        {userLocations.map((location, index) => (
-          <Marker
-            key={index}
-            coordinate={{
-              latitude: Number(location[0]),
-              longitude: Number(location[1]),
-            }}
-            tracksViewChanges={false}
-          >
+      {isLoading ? (
+        <ActivityIndicator />
+      ) : (
+        <MapView
+          style={styles.map}
+          showsPointsOfInterests={false}
+          initialRegion={{
+            latitude: 40.11533,
+            longitude: -75.11078,
+            latitudeDelta: 0.50,
+            longitudeDelta: 0.50,
+          }}
+        >
+          {/* User markers */}
+          {users.map((user, index) => (
+            <Marker
+              key={index}
+              coordinate={{
+                latitude: Number(user["latitude"]),
+                longitude: Number(user["longitude"]),
+              }}
+              tracksViewChanges={false}
+            >
+              <Ionicons
+                name={"person"}
+                size={36}
+                style={{ ...shadowStyles }}
+                color={colors.secondary}
+              />
+              <Callout tooltip={false}>
+                <View style={styles.userCardContainer}>
+                  <UserCard user={user} mapMode={true} />
+                </View>
+              </Callout>
+            </Marker>
+          ))}
+
+          {/* User radii */}
+          {users.map((user, index) => (
+            <Circle
+              key={index}
+              center={{
+                latitude: Number(user["latitude"]),
+                longitude: Number(user["longitude"]),
+              }}
+              radius={3000}
+              strokeWidth={2}
+              strokeColor={`${colors.secondary}80`}
+              fillColor={`${colors.accent}80`}
+            />
+          ))}
+
+          {/* School marker */}
+          <Marker coordinate={{ latitude: 40.11533, longitude: -75.11078 }}>
             <Ionicons
-              name={"person"}
+              name={"school"}
               size={36}
-              style={{...shadowStyles}}
+              style={{ ...shadowStyles }}
               color={colors.secondary}
             />
-            <Callout tooltip={false}>
-              <View style={styles.userCardContainer}>
-                  <UserCard mapMode={true}/>
+            <Callout>
+              <View style={styles.textContainer}>
+                <Text style={styles.text}>Penn State Abington</Text>
               </View>
             </Callout>
           </Marker>
-        ))}
-
-        {/* User radii */}
-        {userLocations.map((location, index) => (
-          <Circle
-            key={index}
-            center={{
-              latitude: Number(location[0]),
-              longitude: Number(location[1]),
-            }}
-            radius={3000}
-            strokeWidth={2}
-            strokeColor={`${colors.secondary}80`}
-            fillColor={`${colors.accent}80`}
-          />
-        ))}
-
-        {/* School marker */}
-        <Marker coordinate={{latitude: 40.11533, longitude: -75.11078}}>
-          <Ionicons
-            name={"school"}
-            size={36}
-            style={{...shadowStyles}}
-            color={colors.secondary}
-          />
-          <Callout>
-            <View style={styles.textContainer}>
-              <Text style={styles.text}>Penn State Abington</Text>
-            </View>
-          </Callout>
-        </Marker>
-      </MapView>
+        </MapView>
+      )}
     </>
   );
 }
@@ -127,7 +134,7 @@ const styles = StyleSheet.create({
   },
   textContainer: {
     width: Dimensions.get('window').width * 0.60,
-    flexDirection:"row",
-    justifyContent:"center"
+    flexDirection: "row",
+    justifyContent: "center"
   }
 });

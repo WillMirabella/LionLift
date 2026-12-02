@@ -166,7 +166,7 @@ def get_user_by_email(email):
 # Returns every user's locations
 def get_users_locations():
     query = """
-            SELECT latitude, longitude
+            SELECT first_name, last_name, latitude, longitude
             FROM users 
         """
     conn = get_connection()
@@ -180,11 +180,13 @@ def get_users_locations():
 
     return [
         (
+            first_name,
+            last_name,
             round(float(lat) + random.uniform(-offset, offset), 5),
             round(float(lng) + random.uniform(-offset, offset), 5),
         )
-        for lat, lng in rows
-        if lat is not None and lng is not None
+        for first_name, last_name, lat, lng in rows
+        if first_name is not None and last_name is not None and lat is not None and lng is not None
     ]
 
 # Returns every row in the users relation, ordered by id, with the columns in

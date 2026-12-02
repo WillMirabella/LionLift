@@ -1,16 +1,30 @@
 import { useEffect, useState } from "react";
 import ProfileScreen from "../../components/profile";
-import {ActivityIndicator, View} from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
+
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function PersonalProfileScreen() {
-  const [isLoading, setLoading] = useState(true);
+  const getToken = async () => {
+    try {
+      return await SecureStore.getItemAsync("token");
+    } catch (error) {
+      console.error('Error retrieving token:', error);
+      return null;
+    }
+  };
 
+  const [isLoading, setLoading] = useState(true);
   const handleGetSelf = async () => {
     try {
+      const token = await getToken();
       const response = await fetch(`${API_URL}/api/users/me`, {
         method: 'GET',
-        headers: { 'Content-Type': 'application/json', },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
       });
 
       const result = await response.json();
@@ -32,19 +46,19 @@ export default function PersonalProfileScreen() {
   useEffect(() => {
     handleGetSelf().then((result) => {
       setUser(result);
-      console.log(user);
     });
   }, []);
 
   return (
     <>
       {isLoading ? (
-          <ActivityIndicator />
-        ) : (
-          <ProfileScreen
-            user={user}
-          />
+        <ActivityIndicator />
+      ) : (
+        <ProfileScreen
+          user={user}
+          isPersonal={true}
+        />
       )}
-      </>
+    </>
   )
 }

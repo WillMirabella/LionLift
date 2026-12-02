@@ -5,20 +5,31 @@ import { useState } from "react";
 type Props = {
   label: string;
   value: string;
+  onReveal?: () => Promise<void> | void;
 };
+
+
+
 
 export default function RevealableLabeledText({
   label,
   value,
+  onReveal
 }: Props){
   const [revealed, setRevealed] = useState(false);
 
+  const handlePress = async () => {
+    if (onReveal) {
+      await onReveal(); 
+    }
+    setRevealed(true)
+  };
   return (
     <View style={styles.row}>
       <Text style={styles.heading}>{label}</Text>
       <View style={{ flex: 1 }} />
       <Pressable
-        onPress={() => setRevealed(true)}
+        onPress={handlePress}
       >
         <Text style={styles.subheading}>
           {revealed ? value : "Tap to Reveal"}

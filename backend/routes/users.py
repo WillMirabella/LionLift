@@ -8,13 +8,6 @@ from geopy.exc import GeopyError
 # make a blueprint for users
 users_bp = Blueprint("users", __name__, url_prefix="/api/users")
 
-
-# GET /api/users/all
-# returns all users' locations
-@users_bp.get("/all-locations")
-def all_locations():
-    return db.get_users_locations()
-
 # POST /api/users/update-user   body: { email: "", first_name: "", last_name: "", major: ", graduation_year: "",
 #                                       description: "", street: "", city: "", state: "", zip_code: "", schedule: "", 
 #                                       driver: "", car_make: "", car_model: "", car_year: "", car_color: ""}
