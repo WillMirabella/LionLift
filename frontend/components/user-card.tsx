@@ -10,6 +10,7 @@ import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import type { BrowseUser } from "../services/browse-users";
 import type { User } from "../models/user";
@@ -39,13 +40,26 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
       }}
     >
         <View style={{ flexDirection: "row" }}>
-            <View style={styles(mapMode).profilePicture}/>
-            <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
-                <Text style={styles(mapMode).heading}>{"first_name" in user ? user.first_name : user.firstName} {"last_name" in user ? user.last_name : user.lastName}</Text>
-                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text>
-                <Text style={styles(mapMode).subheading}>99% match</Text>     
-            </View>
-        </View>
+        <View style={styles(mapMode).profilePicture}>
+          <Ionicons name="person" size={65} color={colors.background} />
+        </View>            
+        <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
+                <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
+                <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
+                <Text style={styles(mapMode).subheading}>99% match</Text>
+
+        {user.car_id != null && (
+          <View style={styles(mapMode).driverBadge}>
+            <Ionicons
+              name="car"
+              size={16}
+              color={colors.background}
+              accessibilityLabel="Driver"
+            />
+          </View>
+            )}
+          </View>
+          </View>
 
         <DaySchedule></DaySchedule>
         
@@ -76,8 +90,17 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: colors.border,
-    marginRight: 16
+    marginRight: 16,
+    alignItems: "center",
+    justifyContent: "center",
   },
+
+  driverBadge: {
+  alignSelf: "flex-start",
+  backgroundColor: colors.primary,
+  borderRadius: 10,
+  padding: 4,
+},
   map: {
     minHeight: 300,
     borderRadius: 8,
