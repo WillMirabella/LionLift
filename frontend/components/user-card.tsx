@@ -12,16 +12,19 @@ import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
 import Ionicons from "@expo/vector-icons/Ionicons";
 
+import type { BrowseUser } from "../services/browse-users";
+import type { User } from "../models/user";
+
 type Props = {
-  user: string
+  user: BrowseUser | User
   expanded?: boolean;
   mapMode?: boolean;
-  milesAway?: number;
+  milesAway?: number | null;
 };
 
 
 
-export default function UserCard({ user, expanded=false, mapMode=false, milesAway=0}: Props) {
+export default function UserCard({ user, expanded=false, mapMode=false, milesAway=null}: Props) {
   return (
     <Pressable 
       style={styles(mapMode).card} 
@@ -29,7 +32,7 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
       onPress={() => {
         // navigate to the user profile page using expo router
         router.push({
-          pathname: "(app)/browse/user-profile",
+          pathname: "/(app)/browse/user-profile",
           params: {
             user: JSON.stringify(user),
           },
@@ -63,8 +66,8 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
         {expanded && <View style={styles(mapMode).map}>
           <Map
             isMini={true}
-            startingLatitude={user["latitude"]}
-            startingLongitude={user["longitude"]}
+            startingLatitude={"latitude" in user ? user.latitude ?? undefined : undefined}
+            startingLongitude={"longitude" in user ? user.longitude ?? undefined : undefined}
           />
         </View>}
         
