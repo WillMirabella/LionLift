@@ -11,12 +11,16 @@ export type BrowseUser = {
   gender?: string | null;
   description?: string | null;
   preferred_payment?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export function buildBrowseUrl(baseUrl: string, options: BrowseOptions) {
   const query = new URLSearchParams();
-  if (options.sort) query.set('sort', options.sort);
+  // Distance is sorted using the same route-distance values displayed on cards.
+  if (options.sort && !options.sort.includes('distance')) query.set('sort', options.sort);
   if (options.role) query.set('role', options.role);
+  if (options.gender) query.set('gender', options.gender);
   if (options.graduationYear) query.set('grad_year', options.graduationYear);
   return `${baseUrl.replace(/\/+$/, '')}/api/users/${query.size ? `?${query}` : ''}`;
 }
@@ -38,15 +42,27 @@ export async function fetchBrowseUsers(options: BrowseOptions, signal?: AbortSig
   return users;
 }
 
-// Profile on main still reads camelCase route parameters. Keep API names in
-// Browse and adapt only at the existing card-to-profile navigation boundary.
-export function toProfileUser(user: BrowseUser) {
-  return {
-    ...user,
-    firstName: user.first_name ?? '',
-    lastName: user.last_name ?? '',
-    gradYear: user.grad_year,
-    preferredPayment: user.preferred_payment,
-    carId: user.car_id,
-  };
+export async function fetchBrowseSelf(signal?: AbortSignal): Promise<BrowseUser> {
+  const baseUrl = process.env.EXPO_PUBLIC_API_URL;
+  if (!baseUrl) throw new Error('The server address is not configured.');
+  // The existing app-wide auth fetch wrapper supplies the current session token.
+  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/users/me`, { signal });
+  if (!response.ok) throw new Error(`Could not load your profile (server error ${response.status}).`);
+  const user = await response.json();
+  if (!user || typeof user.id !== 'number') throw new Error('The server returned an unexpected profile.');
+  return user;
+}
+
+export function sortByMilesAway(users: BrowseUser[], miles: Record<number, number | null>, sort: BrowseOptions['sort']) {
+  if (sort !== 'distance' && sort !== '-distance') return users;
+  return [...users].sort((a, b) => {
+    const left = miles[a.id];
+    const right = miles[b.id];
+    const leftMissing = left == null || !Number.isFinite(left);
+    const rightMissing = right == null || !Number.isFinite(right);
+    if (leftMissing && rightMissing) return 0;
+    if (leftMissing) return 1;
+    if (rightMissing) return -1;
+    return sort === 'distance' ? left - right : right - left;
+  });
 }

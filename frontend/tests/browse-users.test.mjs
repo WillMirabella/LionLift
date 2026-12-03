@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBrowseUrl, fetchBrowseUsers, toProfileUser } from '../services/browse-users.ts';
+import { buildBrowseUrl, fetchBrowseUsers, fetchBrowseSelf, sortByMilesAway } from '../services/browse-users.ts';
 
-const defaults = { sort: '', role: '', graduationYear: '' };
+import { defaultBrowseOptions as defaults, validGraduationYear } from '../services/browse-options.ts';
 
 test('builds API parameters and clears them for Reset', () => {
   const url = new URL(buildBrowseUrl('http://localhost:5000/', {
-    sort: '-grad_year', role: 'driver', graduationYear: '2027',
+    sort: '-grad_year', role: 'driver', gender: 'female', graduationYear: '2027',
   }));
+  assert.equal(url.searchParams.get('gender'), 'female');
   assert.equal(url.pathname, '/api/users/');
   assert.equal(url.searchParams.get('sort'), '-grad_year');
   assert.equal(url.searchParams.get('role'), 'driver');
@@ -44,25 +45,34 @@ test('handles results, empty lists, failures, and cancellation', async t => {
   await assert.rejects(fetchBrowseUsers(defaults), /not configured/);
 });
 
-test('keeps API fields and supplies existing Profile parameter names without changing the record', () => {
-  const user = { id: 7, first_name: 'Sam', last_name: 'Test', grad_year: 2028,
-    major: 'CS', car_id: 3, preferred_payment: 'Cash', gender: 'Other', description: 'Commuter' };
-  const profile = JSON.parse(JSON.stringify(toProfileUser(user)));
-  assert.equal(profile.id, 7);
-  assert.equal(profile.firstName, user.first_name);
-  assert.equal(profile.lastName, user.last_name);
-  assert.equal(profile.gradYear, user.grad_year);
-  assert.equal(profile.preferredPayment, user.preferred_payment);
-  assert.equal(profile.carId, user.car_id);
-  assert.equal(profile.gender, user.gender);
-  assert.equal(profile.description, user.description);
-  assert.equal(profile.first_name, user.first_name);
-  assert.equal('firstName' in user, false);
-  assert.equal('email' in profile, false);
-  assert.equal('phone' in profile, false);
-  const missing = toProfileUser({ ...user, first_name: null, last_name: null, grad_year: null, car_id: null });
-  assert.equal(missing.firstName, '');
-  assert.equal(missing.lastName, '');
-  assert.equal(missing.gradYear, null);
-  assert.equal(missing.carId, null);
+test('distance ordering matches displayed miles, keeps missing last, and does not mutate results', () => {
+  const users = [1, 2, 3, 4, 5].map(id => ({ id }));
+  const miles = { 1: null, 2: 12, 3: 0, 4: 4, 5: NaN };
+  assert.deepEqual(sortByMilesAway(users, miles, 'distance').map(u => u.id), [3, 4, 2, 1, 5]);
+  assert.deepEqual(sortByMilesAway(users, miles, '-distance').map(u => u.id), [2, 4, 3, 1, 5]);
+  assert.deepEqual(users.map(u => u.id), [1, 2, 3, 4, 5]);
+  assert.equal(sortByMilesAway(users, miles, 'first_name'), users);
+  assert.equal(new URL(buildBrowseUrl('http://localhost:5000', {...defaults, sort: 'distance'})).search, '');
+});
+
+test('only empty or four-digit years can be applied', () => {
+  for (const year of ['', '2028']) assert.equal(validGraduationYear(year), true);
+  for (const year of ['2', '202', '20288', 'abcd']) assert.equal(validGraduationYear(year), false);
+});
+
+test('loads the current profile and reports authentication failures', async t => {
+  const previous = process.env.EXPO_PUBLIC_API_URL;
+  process.env.EXPO_PUBLIC_API_URL = 'http://localhost:5000/';
+  t.after(() => {
+    if (previous === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+    else process.env.EXPO_PUBLIC_API_URL = previous;
+  });
+  const mock = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url, 'http://localhost:5000/api/users/me');
+    return Response.json({id: 1, latitude: 0, longitude: 0});
+  });
+  assert.equal((await fetchBrowseSelf()).latitude, 0);
+  mock.mock.mockImplementation(async () => new Response('', {status: 401}));
+  await assert.rejects(fetchBrowseSelf(), /401/);
+  await assert.rejects(fetchBrowseUsers(defaults), /401/);
 });

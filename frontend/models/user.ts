@@ -1,4 +1,5 @@
 export class User {
+    id: number;
     firstName: string;
     lastName: string;
     phone: string;
@@ -12,7 +13,8 @@ export class User {
     preferredPayment: string;
     carId: string;
 
-    constructor(firstName: string, lastName: string, phone: string, email: string, gender: string, description: string, gradYear: number, major: string, schedule: [number, number], address: string, preferredPayment: string, carId: string) {
+    constructor(id: number, firstName: string, lastName: string, phone: string, email: string, gender: string, description: string, gradYear: number, major: string, schedule: [number, number], address: string, preferredPayment: string, carId: string) {
+        this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
         this.phone = phone;

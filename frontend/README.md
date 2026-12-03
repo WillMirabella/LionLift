@@ -43,31 +43,30 @@ versions for consistent installs across teammates and supports `npm ci`.
 
 ### Browse filtering and sorting — issue #62
 
-Browse keeps main's heading, FlatList, and expand/contract icon. The adjacent
-options icon opens the filtering/sorting menu. The menu is in the visible page
-heading because the navigation header is hidden on main.
+The Browse screen lives in `app/(app)/browse/browse.tsx`. Its options menu contains
+Compact/Expanded, sorting, and filters. Selections update immediately; there is
+no Apply button. Reset clears filters and sorting without changing the card view.
+A graduation year applies when all four digits are entered, or when cleared.
+An incomplete year keeps the last valid year applied. Gender is a text field to
+match the free-text gender used by Profile; leave it blank for any gender.
 
-Sort by first name (A–Z/Z–A) or graduation year (earliest/latest), or use default
-order. Filter by driver/rider and an optional four-digit graduation year.
-Apply saves the options and requests results; Reset clears them and requests
-the default list. Dismissing the menu discards unsaved changes on reopening.
-The expand/contract icon controls every card independently of the filters.
+Sort by first name, graduation year, or distance in either direction. Filter by
+role (driver/rider), gender, and graduation year together. Name/year sorting and
+filters use `/api/users/` with the backend names `sort`, `role`, `gender`, and
+`grad_year`. Distance sorting uses the existing `/api/users/miles-away` route,
+so ordering matches the route-distance values displayed on the cards. Missing
+distances appear last in both directions. A notice explains unavailable locations.
 
-Requests use `/api/users/` and `EXPO_PUBLIC_API_URL`, with the backend query
-names `sort`, `role`, and `grad_year`. Set the server URL in a local Expo `.env`
-file and restart Expo. A physical phone needs a reachable server address rather
-than localhost. Browser requests also need backend CORS support.
+Set `EXPO_PUBLIC_API_URL` in a local Expo `.env` and restart Expo. A physical phone
+needs a reachable server address. Requests use main's app-wide authentication
+wrapper and `/api/users/me` for the signed-in viewer. Results retain snake_case
+API names and use `id` as the list key. Card navigation passes the original record
+to main's current Profile screen. Refresh-on-focus, mini maps, and card layouts
+are preserved. Missing distance is shown as unavailable, never an invented zero.
 
-Results keep the API's snake_case fields and use `id` as the list key, since
-public results do not contain email. UserCard accepts these records alongside
-the existing User model. It keeps main's styling, expanded layout, and tap-to-
-Profile navigation. Only when opening Profile, `toProfileUser` supplies the
-camelCase parameter names that the current Profile screen expects. It does
-not invent private contact information or change the shared User model.
-
-Loading, error/retry, and no-results states are included. A request is cancelled
-when new options are applied or Browse unmounts, and aborted responses cannot
-overwrite newer results. A failed request never falls back to sample users.
+Loading, error/retry, and no-results states are included. Requests are cancelled
+when options change or Browse loses focus; obsolete responses cannot overwrite
+new results. No sample users or database seeds are included in the app.
 
 ### Verification and remaining work
 
@@ -75,20 +74,23 @@ overwrite newer results. A failed request never falls back to sample users.
 npm run lint
 npm run typecheck
 node --experimental-strip-types --test tests/browse-users.test.mjs
+npx expo export --platform ios --output-dir /tmp/lionlift-ios-check
 ```
 
-Check Apply with combined filters, sorting in both directions, Reset, an invalid
-year, dismissing unsaved edits, empty results, retry, and quickly changing filters.
-Verify that expand/contract still works and a card opens the selected profile.
+The five frontend service tests, lint, and iOS export pass. An isolated HTTP and
+PostgreSQL check also passed using the actual frontend services and authentication
+wrapper: combined filters, default/reset results, name/distance ordering, missing
+locations, empty results, and 401 sign-out. Existing backend route/profile/location
+tests (79) and system tests (13) pass. Test fixtures were confined to test databases.
 
-This PR preserves main's existing placeholder card details and Map behavior.
-Replacing sample distances, match percentages, and schedules and synchronizing
-Map/Profile data belongs to #102. Gender filtering and distance sorting are
-not implemented by this iteration. Distance sorting needs a valid viewer
-location and should be checked with the team's authentication integration
-(#117, not yet merged when this branch was updated).
+Project-wide typechecking still fails on existing main errors: the same dependency
+installation reports 45 errors on main and 36 on this branch. No errors remain in
+the new Browse screen, menu, browse services, or UserCard. These counts describe
+main commit `5d80360` and may change as teammates update shared files.
 
-Full-device verification is still pending. Project-wide typechecking reports
-existing errors in StatusBar props and CustomTextInput. Browser startup also
-has an existing react-native-maps compatibility error. These unrelated fixes
-are not included in the filtering changes.
+Before marking the PR ready, check the complete screen on a device: open/close the
+menu, combine filters, enter/clear a year and gender, Reset, change sorting, switch
+Compact/Expanded, navigate to a profile, and return to Browse. Native map rendering
+and touch/keyboard behavior need this check; bundle export is not a device test.
+Main's remaining match/schedule placeholders and broader Map integration belong
+to issue #102.

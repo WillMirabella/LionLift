@@ -107,8 +107,6 @@ def test_update_user_changes_the_same_row():
     assert len(db.get_all_users()) == 1
 
 
-# Known bug: the UPDATE leaves description out, so a new description is lost
-@pytest.mark.xfail(reason="update_user doesn't save description")
 def test_update_user_saves_description():
     user = new_user()
     user.description = "Leaving at 5 most days"

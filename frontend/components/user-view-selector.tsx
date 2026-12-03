@@ -6,10 +6,12 @@ import { colors } from '../constants/colors';
 import { shadowStyles } from '../constants/shadow';
 
 import type { BrowseOptions } from '../services/browse-options';
-import { defaultBrowseOptions } from '../services/browse-options';
+import { defaultBrowseOptions, validGraduationYear } from '../services/browse-options';
 
 const sortOptions: { value: BrowseOptions['sort']; label: string }[] = [
   { value: '', label: 'Default order' },
+  { value: 'distance', label: 'Distance: nearest first' },
+  { value: '-distance', label: 'Distance: farthest first' },
   { value: 'first_name', label: 'First name: A–Z' },
   { value: '-first_name', label: 'First name: Z–A' },
   { value: 'grad_year', label: 'Graduation year: earliest first' },
@@ -23,31 +25,25 @@ const roleOptions: { value: BrowseOptions['role']; label: string }[] = [
 
 type Props = {
   options: BrowseOptions;
-  onApply: (options: BrowseOptions) => void;
+  onChange: (options: BrowseOptions) => void;
+  expanded: boolean;
+  onViewChange: (expanded: boolean) => void;
 };
 
-// Filters are edited locally until Apply; Reset requests the default list.
-export default function UserViewSelector({ options, onApply }: Props) {
+export default function UserViewSelector({ options, onChange, expanded, onViewChange }: Props) {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
-  const [draft, setDraft] = useState(options);
-  const yearIsValid = draft.graduationYear === '' || /^\d{4}$/.test(draft.graduationYear);
+  const [year, setYear] = useState(options.graduationYear);
+  const yearIsValid = validGraduationYear(year);
 
   function openMenu() {
-    // Reopening discards any edits that were dismissed without Apply.
-    setDraft(options);
+    setYear(options.graduationYear);
     setOpen(true);
   }
 
-  function applyOptions() {
-    if (!yearIsValid) return;
-    onApply(draft);
-    setOpen(false);
-  }
-
   function resetOptions() {
-    setDraft(defaultBrowseOptions);
-    onApply(defaultBrowseOptions);
+    setYear('');
+    onChange(defaultBrowseOptions);
   }
 
   return (
@@ -74,43 +70,56 @@ export default function UserViewSelector({ options, onApply }: Props) {
             style={[styles.menu, { marginTop: insets.top + 56, marginRight: insets.right + 12 }]}
           >
             <ScrollView keyboardShouldPersistTaps="handled">
+            <Text accessibilityRole="header" style={styles.sectionTitle}>View</Text>
+            {[false, true].map(value => (
+              <Pressable key={String(value)} accessibilityRole="button"
+                accessibilityState={{ selected: expanded === value }}
+                onPress={() => onViewChange(value)}
+                style={[styles.option, expanded === value && styles.selectedOption]}>
+                <Text style={styles.label}>{value ? 'Expanded' : 'Compact'}</Text>
+                {expanded === value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
+              </Pressable>
+            ))}
             <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionSpacing]}>Sort</Text>
             {sortOptions.map(option => (
               <Pressable key={option.value} accessibilityRole="button"
-                accessibilityState={{ selected: draft.sort === option.value }}
-                onPress={() => setDraft({ ...draft, sort: option.value })}
-                style={[styles.option, draft.sort === option.value && styles.selectedOption]}>
+                accessibilityState={{ selected: options.sort === option.value }}
+                onPress={() => onChange({ ...options, sort: option.value })}
+                style={[styles.option, options.sort === option.value && styles.selectedOption]}>
                 <Text style={styles.label}>{option.label}</Text>
-                {draft.sort === option.value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
+                {options.sort === option.value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
               </Pressable>
             ))}
             <Text accessibilityRole="header" style={[styles.sectionTitle, styles.sectionSpacing]}>Filter</Text>
             {roleOptions.map(option => (
               <Pressable key={option.value} accessibilityRole="button"
-                accessibilityState={{ selected: draft.role === option.value }}
-                onPress={() => setDraft({ ...draft, role: option.value })}
-                style={[styles.option, draft.role === option.value && styles.selectedOption]}>
+                accessibilityState={{ selected: options.role === option.value }}
+                onPress={() => onChange({ ...options, role: option.value })}
+                style={[styles.option, options.role === option.value && styles.selectedOption]}>
                 <Text style={styles.label}>{option.label}</Text>
-                {draft.role === option.value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
+                {options.role === option.value && <Ionicons name="checkmark" size={20} color={colors.primary} />}
               </Pressable>
             ))}
+            <Text style={[styles.sectionTitle, styles.sectionSpacing]}>Gender</Text>
+            <TextInput accessibilityLabel="Gender" placeholder="Any gender"
+              placeholderTextColor={colors.secondary} value={options.gender}
+              onChangeText={gender => onChange({ ...options, gender })}
+              style={styles.yearInput} />
             <Text style={[styles.sectionTitle, styles.sectionSpacing]}>Graduation year</Text>
             <TextInput accessibilityLabel="Graduation year" placeholder="Any year"
               placeholderTextColor={colors.secondary} keyboardType="number-pad" maxLength={4}
-              value={draft.graduationYear}
-              onChangeText={graduationYear => setDraft({ ...draft, graduationYear })}
+              value={year}
+              onChangeText={graduationYear => {
+                setYear(graduationYear);
+                if (validGraduationYear(graduationYear)) onChange({ ...options, graduationYear });
+              }}
               style={styles.yearInput} />
-            {!yearIsValid && <Text accessibilityRole="alert" style={styles.note}>Enter a four-digit year or leave it blank.</Text>}
-            <Text style={styles.note}>Apply updates the user list.</Text>
+            {!yearIsValid && <Text accessibilityRole="alert" style={styles.note}>Enter four digits or clear the field. The last valid year stays applied.</Text>}
+            <Text style={styles.note}>Selections update the list immediately.</Text>
             </ScrollView>
             <View style={styles.actions}>
               <Pressable accessibilityRole="button" onPress={resetOptions} style={styles.action}>
                 <Text style={styles.label}>Reset</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: !yearIsValid }}
-                disabled={!yearIsValid} onPress={applyOptions}
-                style={[styles.action, styles.selectedOption, !yearIsValid && styles.disabled]}>
-                <Text style={styles.label}>Apply</Text>
               </Pressable>
             </View>
           </View>
@@ -134,6 +143,5 @@ const styles = StyleSheet.create({
   note: { color: colors.secondary, fontSize: 13, marginTop: 12 },
   actions: { flexDirection: 'row', gap: 12, marginTop: 12 },
   action: { flex: 1, minHeight: 44, padding: 10, borderRadius: 6, alignItems: 'center' },
-  disabled: { opacity: 0.5 },
   selectedOption: { backgroundColor: `${colors.accent}33` },
 });

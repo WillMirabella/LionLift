@@ -7,7 +7,7 @@ import { colors } from "../constants/colors";
 import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import BackButton from "../components/buttons/back-button";
-
+import { getToken } from "../services/user-service";
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function CreateCarScreen() {
@@ -99,11 +99,15 @@ export default function CreateCarScreen() {
       }
     }
 
-    const response = await fetch(`${API_URL}/api/users/update-user`, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json',},
+    const token = await getToken();
+    const response = await fetch(`${API_URL}/api/users/update`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
       body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, graduation_year:params.graduationYear,
-                              street:params.street, city:params.city, state:params.state, zip_code:params.zipCode, schedule:params.schedule, 
+                              street:params.street, city:params.city, state:params.state, zip:params.zipCode, schedule:params.schedule, 
                               driver:params.driver, car_make:params.carMake, car_model:params.carModel, car_year:params.carYear, car_color:params.carColor,
       }),
     });

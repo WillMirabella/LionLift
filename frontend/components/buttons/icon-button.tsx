@@ -5,7 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 type Props = {
   onPress: () => void;
-  icon: 'settings' | 'expand' | 'contract' | 'exit' | 'pencil' | 'checkmark' | 'close';
+  icon: 'settings' | 'expand' | 'contract' | 'exit' | 'pencil' | 'checkmark' | 'close' | 'arrow-back';
 };
 
 export default function IconButton({onPress, icon}: Props) {

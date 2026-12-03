@@ -1,11 +1,8 @@
-import { View, StyleSheet, Text, FlatList, TouchableWithoutFeedback, Pressable } from "react-native";
+import { View, StyleSheet, Text, FlatList, Pressable } from "react-native";
 import { colors } from "../../constants/colors";
-import { usePanGesture, GestureDetector, GestureHandlerRootView, Gesture, Touchable } from 'react-native-gesture-handler';
-import { useState } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 
-var schedule = [[12.5, 15], [13, 16], [9, 18], null, [12, 13]];
-
-export default function ComplexSchedule() {
+export default function ComplexSchedule({ isEditing, schedule }: { isEditing: boolean; schedule: ([number, number] | null)[]; }) {
   const startTime = 8; // 8 AM
   const endTime = 20; // 8 PM
 
@@ -70,7 +67,9 @@ export default function ComplexSchedule() {
 
     const handleTouchMove = (e: any) => {
       const slotIndex = indexToTime(Math.floor(e.nativeEvent.locationY / slotHeight));
-      console.log(slotIndex);
+      if (!isEditing) {
+        return;
+      }
       // Verify that the slotIndex is within bounds
       if (slotIndex >= 0 && slotIndex < slots.length) {
         const newSlots = [...slots];

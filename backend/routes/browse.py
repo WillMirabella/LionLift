@@ -2,9 +2,12 @@ from flask import Blueprint, jsonify, request
 
 import db
 from schedule_similarity import parse_schedule, schedule_similarity
-from signed_in import current_user
+from signed_in import current_user, login_required
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
                          user_distance, user_location)
+from services.location import miles_away as miles_away_service
+from geopy.exc import GeopyError
+from services.location import address_to_lat_long
 
 # Blueprint for browsing users, with filtering and sorting. It shares the
 # /api/users prefix with routes/users.py but lives in its own file.
@@ -119,7 +122,11 @@ def _get_origin():
 # Sorting: sort, e.g. sort=distance or sort=-grad_year,last_name
 #          A leading "-" sorts that field in descending order.
 # Location: lat and lon, needed for max_distance and sorting by distance
-@browse_bp.get("/")  # this route would be .../api/users/
+# strict_slashes=False answers /api/users and /api/users/ the same, with no
+# redirect. Some phones drop the Authorization header when following a
+# redirect, which would make a signed-in request look signed out.
+@browse_bp.get("/", strict_slashes=False)  # this route would be .../api/users/
+@login_required
 def browse_users():
     try:
         filters = {
@@ -180,6 +187,51 @@ def my_profile():
     user["schedule_hours"] = _schedule_hours(user)
     return jsonify(user)
 
+# Updates the signed-in user's own profile, everything except the email and password.
+# Needs the token from /api/auth/login in an Authorization: Bearer header.
+@browse_bp.post("/update")
+def update_my_profile():
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in to update your profile"}), 401
+
+    data = request.get_json(silent=True) or {}
+    
+    updatable_fields = [
+        "first_name",
+        "last_name",
+        "description",
+        "gender",
+        "major",
+        "grad_year",
+        "preferred_payment",
+        "phone",
+        "street",
+        "city",
+        "state",
+        "zip",
+        "schedule",
+    ]
+
+    for field in updatable_fields:
+        if field in data:
+            user[field] = data[field]
+
+    try:
+        user["latitude"], user["longitude"] = address_to_lat_long(
+            data.get('street'), 
+            data.get('city'), 
+            data.get('state'), 
+            data.get('zip')
+        )
+    except GeopyError:
+        user["latitude"], user["longitude"] = None, None
+
+    db.update_user(user)
+    user.pop("password", None)
+    user["schedule_hours"] = _schedule_hours(user)
+    return jsonify(user)
+
 
 # The car a user drives as a dict, or None if they don't have one
 def _car(user):
@@ -198,6 +250,7 @@ def _car(user):
 # the viewer and how well their schedules match. Contact info is only given
 # out by POST /api/contacts/<id>, which records that it was asked for.
 @browse_bp.get("/<int:user_id>")
+@login_required
 def user_profile(user_id):
     row = db.get_user_by_id(user_id)
     if row is None:
@@ -217,3 +270,18 @@ def user_profile(user_id):
     for field in PRIVATE_FIELDS:
         user.pop(field, None)
     return jsonify(user)
+    
+@browse_bp.post("miles-away")
+def miles_away():
+    data = request.get_json(silent=True) or {}
+    lat1 = data.get("lat1")
+    lon1 = data.get("lon1")
+    lat2 = data.get("lat2")
+    lon2 = data.get("lon2")
+
+    # Reject missing or (0, 0) default coordinates
+    if not all([lat1, lon1, lat2, lon2]):
+        return jsonify({"miles": None, "error": "Missing valid coordinates"}), 400
+
+    distance = miles_away_service(lat1, lon1, lat2, lon2)
+    return jsonify({"miles": round(distance, 1)})
