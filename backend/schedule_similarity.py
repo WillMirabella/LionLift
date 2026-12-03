@@ -157,7 +157,11 @@ def parse_day(day, day_index=0):
         return None
 
     if isinstance(day, str):
-        return _parse_block(_split_record(day, day_index), day_index)
+        parts = _split_record(day, day_index)
+        # Postgres writes a day saved as [null, null] as {NULL,NULL}: a day off
+        if all(part is None for part in parts):
+            return None
+        return _parse_block(parts, day_index)
 
     if not isinstance(day, (list, tuple)):
         raise ValueError(f"day {day_index}: expected None or a (start, end) pair, got {day!r}")
