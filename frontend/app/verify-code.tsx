@@ -10,6 +10,7 @@ import {
 import { colors } from "../constants/colors";
 import { KeyboardAvoidingView } from "react-native";
 import SmallButton from "../components/buttons/small-button";
+import IconButton from "../components/buttons/icon-button";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { OtpInput } from "react-native-otp-entry";
 import { useLocalSearchParams } from 'expo-router';
@@ -77,6 +78,10 @@ export default function VerifyCodeScreen() {
     }
   }
 
+  function handleClose() {
+    router.replace("/sign-in");
+  }
+
   // Decrement cooldown
   useEffect(() => {
     if (cooldown === 0) return;
@@ -95,13 +100,16 @@ export default function VerifyCodeScreen() {
         <View style={{ flex: 1, backgroundColor: colors.secondary }}>
           <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}  style={{ flex: 1 }}>
           <View style={styles.sheet}>
+            <View style={styles.closeButton}>
+              <IconButton icon="close" onPress={handleClose} />
+            </View>
             {!isReset && (
               <Stepper
                 step={2}
                 steps={7}
               />
             )}
-            <Text style={styles.heading}>Enter Code</Text>
+            <Text style={[styles.heading, isReset && styles.resetHeading]}>Enter Code</Text>
 
             <View style={{gap: 6, marginVertical: 12}}>
               <Text style={styles.text}>Enter the 6-Digit {isReset ? "reset" : "verification"} code sent to: </Text>
@@ -156,6 +164,15 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     marginVertical: 24,
+  },
+  resetHeading: {
+    marginTop: 76,
+  },
+  closeButton: {
+    position: "absolute",
+    top: 29,
+    left: 24,
+    zIndex: 1,
   },
   text: {
     color: colors.primary,
