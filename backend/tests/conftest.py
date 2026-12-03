@@ -153,6 +153,29 @@ def auth_header(email="jmb5521@psu.edu"):
         return {"Authorization": f"Bearer {create_access_token(identity=email)}"}
 
 
+# Sign-up has two versions. In the newer one, /api/auth/verify returns a
+# short-lived sign-up token, and set-password needs it and takes the email from
+# it. In the older one, set-password reads the email from the request body.
+# Tests send both (the token and the email), so they pass with either version.
+# NEW_SIGNUP is True when the newer version is running, for the few tests whose
+# expected answer differs between the two.
+def _new_signup():
+    import routes.auth as auth
+    return hasattr(auth, "make_purpose_token")
+
+
+NEW_SIGNUP = _new_signup()
+
+
+# Authorization header with the sign-up token /api/auth/verify gives for the email
+def signup_header(email):
+    from app import app
+    from flask_jwt_extended import create_access_token
+    with app.app_context():
+        token = create_access_token(identity=email, additional_claims={"purpose": "signup"})
+    return {"Authorization": f"Bearer {token}"}
+
+
 # The test client, signed in. Every request it sends carries a token unless
 # the test passes its own Authorization header (an empty one signs out).
 @pytest.fixture

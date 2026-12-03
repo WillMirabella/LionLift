@@ -103,10 +103,14 @@ def test_sign_in_journey(server, outbox):
     # A wrong code doesn't sign in, the right one does
     code = code_for(outbox, email)
     assert call(server, "POST", "/api/auth/verify", {"email": email, "code": wrong_code(code)})[1] == {"error": "Incorrect code"}
-    assert call(server, "POST", "/api/auth/verify", {"email": email, "code": f" {code} "}) == (200, {"status": "verified"})
+    status, verified = call(server, "POST", "/api/auth/verify", {"email": email, "code": f" {code} "})
+    assert status == 200 and verified["status"] == "verified"
     assert db.is_email_verified(email)
 
-    # Once verified, no new code is sent
+    # Once the account is created, no new code is sent
+    status, _ = call(server, "POST", "/api/auth/set-password", {"email": email, "password": "Abc12345!"},
+                     token=verified.get("token"))
+    assert status == 201
     assert call(server, "POST", "/api/auth/request-code", {"email": email}) == (200, {"status": "already_verified"})
     assert len(outbox) == 1
 
@@ -157,10 +161,13 @@ def test_many_sign_ins_at_once(server, outbox):
 
 # The whole sign-up the app does: verify the email, set a password, then log in
 def test_sign_up_and_log_in(server, outbox):
-    email, password = "new1@psu.edu", "abc12345!"
+    email, password = "new1@psu.edu", "Abc12345!"
     assert call(server, "POST", "/api/auth/request-code", {"email": email})[0] == 200
-    assert call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})[0] == 200
-    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": password})
+    status, verified = call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})
+    assert status == 200
+    # Newer versions of /verify return the sign-up token set-password needs
+    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": password},
+                        token=verified.get("token"))
     assert status == 201 and body["token"].count(".") == 2
 
     # The new account is signed in already: its token opens its own profile

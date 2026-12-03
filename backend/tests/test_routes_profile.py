@@ -2,6 +2,7 @@ import pytest
 from flask_jwt_extended import create_access_token
 
 import db
+from tests.conftest import signup_header
 
 # Tests for GET /api/users/me (the signed-in user's own profile) and for what
 # GET /api/users/ adds when the request is signed in: the viewer is left out,
@@ -259,8 +260,9 @@ def test_profile_unknown_user_is_404(client, rows_by_id):
 
 @pytest.mark.db
 def test_me_with_database(client):
-    assert client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"}).status_code == 201
-    token = client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "abc12345!"}).get_json()["token"]
+    body = {"email": "abc123@psu.edu", "password": "Abc12345!"}
+    assert client.post("/api/auth/set-password", json=body, headers=signup_header("abc123@psu.edu")).status_code == 201
+    token = client.post("/api/auth/login", json=body).get_json()["token"]
     data = client.get(ME, headers={"Authorization": f"Bearer {token}"}).get_json()
     assert data["email"] == "abc123@psu.edu" and "password" not in data
 
@@ -268,7 +270,8 @@ def test_me_with_database(client):
 # Setting a password signs the new account in: its token works right away
 @pytest.mark.db
 def test_new_account_is_signed_in(client):
-    response = client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "abc12345!"})
+    response = client.post("/api/auth/set-password", json={"email": "abc123@psu.edu", "password": "Abc12345!"},
+                           headers=signup_header("abc123@psu.edu"))
     token = response.get_json()["token"]
     data = client.get(ME, headers={"Authorization": f"Bearer {token}"}).get_json()
     assert data["email"] == "abc123@psu.edu"

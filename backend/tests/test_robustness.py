@@ -7,6 +7,7 @@ from hypothesis import strategies as st
 
 import db
 import routes.auth as auth
+from tests.conftest import NEW_SIGNUP
 
 # Robustness tests: whatever a client sends, the API must answer with a clear
 # 4xx error and never crash with a 500. Hypothesis makes up the bodies,
@@ -82,8 +83,9 @@ def test_account_bodies_never_crash(client, memory_db, route, body):
 
 # Known bug: a body that is JSON but not an object, like [] or 5, crashes
 # with AttributeError ('list' object has no attribute 'get') and gives a 500
+# (The newer set-password checks the sign-up token first, so it answers 401)
 @pytest.mark.xfail(raises=AttributeError, reason="request.get_json() is assumed to be a dict")
-@pytest.mark.parametrize("route", ALL_ROUTES)
+@pytest.mark.parametrize("route", [route for route in ALL_ROUTES if not (NEW_SIGNUP and route == "/api/auth/set-password")])
 @pytest.mark.parametrize("body", [["abc123@psu.edu"], 5, "abc123@psu.edu", True])
 def test_json_that_is_not_an_object_is_400(client, memory_db, route, body):
     check_response(client.post(route, json=body))
@@ -117,12 +119,12 @@ def test_other_content_types_are_400(client, memory_db, route, content_type):
 @pytest.mark.parametrize("content_type", ["text/plain", "application/x-www-form-urlencoded"])
 def test_set_password_other_content_types_are_400(client, memory_db, content_type):
     response = client.post("/api/auth/set-password", data="email=a@psu.edu", content_type=content_type)
-    assert response.status_code == 400 and response.is_json
+    assert response.status_code in (400, 401) and response.is_json
 
 
 # Known bug: login uses request.get_json() without silent=True, so a request
 # that isn't JSON gets Flask's HTML 415 page instead of a JSON error
-@pytest.mark.xfail(reason="login answers non-JSON requests with an HTML 415 page")
+@pytest.mark.xfail(not NEW_SIGNUP, reason="login answers non-JSON requests with an HTML 415 page")
 def test_login_other_content_types_are_400(client, memory_db):
     response = client.post("/api/auth/login", data="email=a@psu.edu", content_type="text/plain")
     assert response.status_code == 400 and response.is_json

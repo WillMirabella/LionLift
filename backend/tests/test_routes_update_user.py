@@ -2,7 +2,7 @@ import pytest
 
 import db
 import services.location as location
-from tests.conftest import USER_COLUMNS
+from tests.conftest import USER_COLUMNS, signup_header
 
 # Tests for POST /api/users/update, which the last sign-up step and the
 # profile screen's Save button both use,
@@ -32,7 +32,8 @@ def profile(email="abc123@psu.edu", **changes):
 
 # Creates the account and returns the sign-in header set-password gives back
 def new_account(client, email="abc123@psu.edu"):
-    response = client.post("/api/auth/set-password", json={"email": email, "password": "abc12345!"})
+    response = client.post("/api/auth/set-password", json={"email": email, "password": "Abc12345!"},
+                           headers=signup_header(email))
     return {"Authorization": f"Bearer {response.get_json()['token']}"}
 
 
@@ -72,7 +73,7 @@ def test_fills_in_the_new_account(client, monkeypatch):
 def test_password_is_kept(client):
     headers = new_account(client)
     client.post(URL, json=profile(), headers=headers)
-    assert client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "abc12345!"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "Abc12345!"}).status_code == 200
 
 
 # A driver gets a car saved and linked to their account

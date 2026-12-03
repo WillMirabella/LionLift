@@ -237,7 +237,7 @@ def test_full_verification_flow(client, outbox):
     assert client.post("/api/auth/request-code", json={"email": "ABC@psu.edu"}).status_code == 200
     assert client.post("/api/auth/request-code", json={"email": "abc@psu.edu"}).status_code == 429
     response = client.post("/api/auth/verify", json={"email": "abc@psu.edu", "code": latest_code(outbox)})
-    assert response.get_json() == {"status": "verified"}
+    assert response.get_json()["status"] == "verified"
     assert db.is_email_verified("abc@psu.edu")
 
 
