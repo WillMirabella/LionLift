@@ -42,7 +42,7 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>{"first_name" in user ? user.first_name : user.firstName} {"last_name" in user ? user.last_name : user.lastName}</Text>
-                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text> 
+                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text>
                 <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
         </View>

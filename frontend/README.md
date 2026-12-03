@@ -80,13 +80,16 @@ npx expo export --platform ios --output-dir /tmp/lionlift-ios-check
 The five frontend service tests, lint, and iOS export pass. An isolated HTTP and
 PostgreSQL check also passed using the actual frontend services and authentication
 wrapper: combined filters, default/reset results, name/distance ordering, missing
-locations, empty results, and 401 sign-out. Existing backend route/profile/location
-tests (79) and system tests (13) pass. Test fixtures were confined to test databases.
+locations, empty results, and 401 sign-out. The selected backend route/profile/location
+and system suite has 82 passing tests and 10 failures after PR #126 merged: the
+removed `/api/users/all-locations` endpoint returns 404. The same failure was
+reproduced on main. This PR does not change backend files. Test fixtures were
+confined to test databases.
 
 Project-wide typechecking still fails on existing main errors: the same dependency
-installation reports 45 errors on main and 36 on this branch. No errors remain in
+installation reports 22 errors on main and 13 on this branch. No errors remain in
 the new Browse screen, menu, browse services, or UserCard. These counts describe
-main commit `5d80360` and may change as teammates update shared files.
+main commit `8cd9705` and may change as teammates update shared files.
 
 Before marking the PR ready, check the complete screen on a device: open/close the
 menu, combine filters, enter/clear a year and gender, Reset, change sorting, switch
