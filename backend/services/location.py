@@ -1,6 +1,5 @@
 from geopy.geocoders import Nominatim
 import math
-import numpy as np
 
 def address_to_lat_long(street, city, state, zip):
     geolocator = Nominatim(user_agent="lionlift")

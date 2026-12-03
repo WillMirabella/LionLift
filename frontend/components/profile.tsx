@@ -4,6 +4,7 @@ import {
   Text,
   ScrollView,
   Keyboard,
+  Alert,
 } from "react-native";
 import { colors } from "../constants/colors";
 import { shadowStyles } from "../constants/shadow";
@@ -14,6 +15,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../components/schedule/complex-schedule";
 import { useState, useEffect } from "react";
+import { signOut } from "../api/session";
+import * as SecureStore from "expo-secure-store";
 import RevealableLabeledText from "../components/revealable-text";
 import { router } from "expo-router";
 import Stepper from "../components/stepper";
@@ -23,10 +26,15 @@ import Map from "../components/map";
 import { getToken, getCar } from "../services/user-service";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
+// Forgets the login and goes back to sign in. Only changing the screen left
+// the token in place, so the signed-in screens and routes still worked.
 function handleSignOut() {
-  router.replace({
-    pathname: '../sign-in',
-  });
+  try {
+    SecureStore.deleteItemAsync("token").catch(() => {});
+  } catch {
+    // Secure storage isn't available on web; the token there is cleared by signOut
+  }
+  signOut();
 }
 
 type Props = {
@@ -169,10 +177,10 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           phone: cleanValue(draftProfile.phone),
           schedule: draftProfile.schedule_hours,
           schedule_hours: draftProfile.schedule_hours,
-          street: draftProfile.street,
-          city: draftProfile.city,
-          state: draftProfile.state,
-          zip: draftProfile.zip,
+          street: cleanValue(draftProfile.street),
+          city: cleanValue(draftProfile.city),
+          state: cleanValue(draftProfile.state),
+          zip: cleanValue(draftProfile.zip),
           driver: Boolean(car_id),
           car_id: draftProfile.car_id,
           car_make: draftProfile.car_make,
@@ -186,6 +194,8 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
 
       if (!response.ok) {
         console.error("Failed to update profile:", updatedUser);
+        // Says why, instead of the Save button seeming to do nothing
+        Alert.alert("Couldn't save your profile", updatedUser?.error ?? "Please try again.");
         return;
       }
 
