@@ -202,6 +202,32 @@ def my_car():
 
     return jsonify(_car(user)), 200
 
+# The size of the VARCHAR(100) text columns in the users table
+MAX_TEXT_LENGTH = 100
+
+
+# A user's address as a tuple of (street, city, state, zip), for telling
+# whether it changed. Blank values and the app's "-" placeholder count as empty.
+def _address(user):
+    parts = []
+    for field in ("street", "city", "state", "zip"):
+        value = user.get(field)
+        value = "" if value is None else str(value).strip()
+        parts.append("" if value == "-" else value)
+    return tuple(parts)
+
+
+# Latitude and longitude for an address, or (None, None) when there's no
+# address or it can't be found
+def _look_up(address):
+    if not any(address):
+        return None, None
+    try:
+        return address_to_lat_long(*address)
+    except GeopyError:
+        return None, None
+
+
 # Updates the signed-in user's own profile, everything except the email and password.
 # Needs the token from /api/auth/login in an Authorization: Bearer header.
 @browse_bp.post("/update")
@@ -229,19 +255,27 @@ def update_my_profile():
         "schedule",
     ]
 
+    # Every text column in the users table holds at most 100 characters, and
+    # anything longer made the save fail with a server error
+    for field in updatable_fields:
+        value = data.get(field)
+        if isinstance(value, str) and len(value) > MAX_TEXT_LENGTH and field != "schedule":
+            label = field.replace("_", " ").capitalize()
+            return jsonify({"error": f"{label} can be at most {MAX_TEXT_LENGTH} characters"}), 400
+
+    old_address = _address(user)
+
     for field in updatable_fields:
         if field in data:
             user[field] = data[field]
 
-    try:
-        user["latitude"], user["longitude"] = address_to_lat_long(
-            data.get('street'), 
-            data.get('city'), 
-            data.get('state'), 
-            data.get('zip')
-        )
-    except GeopyError:
-        user["latitude"], user["longitude"] = None, None
+    # The app sends the whole profile on every save, address included, so the
+    # address is only looked up again when it actually changed. Looking it up
+    # on every save erased the saved location whenever the lookup failed (or
+    # was rate limited), even if only the description was edited.
+    new_address = _address(user)
+    if new_address != old_address:
+        user["latitude"], user["longitude"] = _look_up(new_address)
 
     raw_driver = data.get("driver")
     driver = raw_driver is True or str(raw_driver).lower() == "true"

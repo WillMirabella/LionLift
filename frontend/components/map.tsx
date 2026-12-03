@@ -22,11 +22,25 @@ import {
 
 type Props = {
   isMini?: boolean;
-  startingLongitude?: number;
-  startingLatitude?: number;
+  startingLongitude?: number | string | null;
+  startingLatitude?: number | string | null;
 };
 
-export default function Map({isMini = false, startingLatitude = 40.11533, startingLongitude = -75.11078}: Props) {
+// PSU Abington, where the map starts when there's no location to center on
+const SCHOOL_LATITUDE = 40.11533;
+const SCHOOL_LONGITUDE = -75.11078;
+
+// A usable coordinate, or the fallback. A user whose address couldn't be
+// found has a null location, and a null or NaN region crashes the native map.
+function coordinate(value: number | string | null | undefined, fallback: number) {
+  if (value === null || value === undefined || value === "") return fallback;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
+export default function Map({isMini = false, startingLatitude, startingLongitude}: Props) {
+  const centerLatitude = coordinate(startingLatitude, SCHOOL_LATITUDE);
+  const centerLongitude = coordinate(startingLongitude, SCHOOL_LONGITUDE);
   const [users, setUsers] = useState<User[]>([]);
   const [milesAway, setMilesAway] = useState<Record<number, number | null>>({});
   const [isLoading, setLoading] = useState(true);
@@ -83,8 +97,8 @@ export default function Map({isMini = false, startingLatitude = 40.11533, starti
         router.navigate({
           pathname: "(app)/map",
           params: {
-            startingLatitude: startingLatitude,
-            startingLongitude: startingLongitude,
+            startingLatitude: centerLatitude,
+            startingLongitude: centerLongitude,
           },
         })
       }
@@ -95,14 +109,14 @@ export default function Map({isMini = false, startingLatitude = 40.11533, starti
           style={styles.map}
           showsPointsOfInterests={false}
           initialRegion={{
-            latitude: startingLatitude,
-            longitude: startingLongitude,
+            latitude: centerLatitude,
+            longitude: centerLongitude,
             latitudeDelta: isMini ? 0.25 : 0.5,
             longitudeDelta: isMini ? 0.25 : 0.5,
           }}
           region={{
-            latitude: startingLatitude,
-            longitude: startingLongitude,
+            latitude: centerLatitude,
+            longitude: centerLongitude,
             latitudeDelta: isMini ? 0.25 : 0.5,
             longitudeDelta: isMini ? 0.25 : 0.5,
           }}
@@ -125,7 +139,7 @@ export default function Map({isMini = false, startingLatitude = 40.11533, starti
                 name={"person"}
                 size={36}
                 style={{ ...shadowStyles }}
-                color={user.id===self.id ? colors.primary : colors.secondary}
+                color={user.id===self?.id ? colors.primary : colors.secondary}
               />
               <Callout tooltip={false}>
                 <View style={styles.userCardContainer}>
