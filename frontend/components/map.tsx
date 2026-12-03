@@ -126,8 +126,8 @@ export default function Map({isMini = false, startingLatitude, startingLongitude
           rotateEnabled={!isMini}
           pitchEnabled={!isMini}
         >
-          {/* User markers */}
-          {users.map((user) => (
+          {/* User markers, once your own profile has loaded (it colors your marker) */}
+          {self && users.map((user) => (
             <Marker
               key={`marker-${user.id}`}
               coordinate={{
@@ -139,7 +139,7 @@ export default function Map({isMini = false, startingLatitude, startingLongitude
                 name={"person"}
                 size={36}
                 style={{ ...shadowStyles }}
-                color={user.id===self?.id ? colors.primary : colors.secondary}
+                color={user.id===self.id ? colors.primary : colors.secondary}
               />
               <Callout tooltip={false}>
                 <View style={styles.userCardContainer}>
