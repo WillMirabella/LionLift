@@ -12,12 +12,14 @@ import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
 import ProfilePicture from "../components/profile-picture";
+import type { BrowseUser } from "../services/browse-users";
+import type { User } from "../models/user";
 
 type Props = {
-  user: string
+  user: BrowseUser | User
   expanded?: boolean;
   mapMode?: boolean;
-  milesAway?: number;
+  milesAway?: number | null;
 };
 
 
@@ -31,7 +33,12 @@ export function openUserProfile(user: object | string) {
   });
 }
 
-export default function UserCard({ user, expanded=false, mapMode=false, milesAway=0}: Props) {
+export default function UserCard({ user, expanded=false, mapMode=false, milesAway=null}: Props) {
+  const match = "match" in user ? user.match : null;
+  const matchLabel = typeof match === "number" && Number.isFinite(match) && match >= 0 && match <= 100
+    ? `${match}% match`
+    : "Match unavailable";
+
   return (
     <Pressable 
       style={styles(mapMode).card} 
@@ -45,8 +52,8 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             </View>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
-                <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
-                <Text style={styles(mapMode).subheading}>99% match</Text>     
+                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text>
+                <Text style={styles(mapMode).subheading}>{matchLabel}</Text>
             </View>
             {user["car_id"] != null && (
               <Ionicons
@@ -64,8 +71,8 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
         {expanded && <View style={styles(mapMode).map}>
           <Map
             isMini={true}
-            startingLatitude={user["latitude"]}
-            startingLongitude={user["longitude"]}
+            startingLatitude={"latitude" in user ? user.latitude ?? undefined : undefined}
+            startingLongitude={"longitude" in user ? user.longitude ?? undefined : undefined}
           />
         </View>}
     </Pressable>
@@ -85,6 +92,7 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
   profilePicture: {
     marginRight: 16
   },
+
   map: {
     minHeight: 300,
     borderRadius: 8,

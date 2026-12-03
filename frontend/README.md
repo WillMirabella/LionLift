@@ -41,39 +41,59 @@ The unused `App.tsx` starter has been removed.
 Keep `package-lock.json` committed alongside dependency changes. It records exact
 versions for consistent installs across teammates and supports `npm ci`.
 
-### User view selector (issue #24)
+### Browse filtering and sorting — issue #62
 
-Find Drivers has one Display options icon on the right of its screen header.
-It opens a menu with a View section containing Compact and Expanded choices.
-The selected choice has a checkmark and light blue background. Selecting a view
-closes the menu and updates every card together. The menu can also be dismissed
-by tapping outside it or with Android Back / web Escape.
-Sorting and filtering can be added as sections of the same menu in future work;
-no nonfunctional sorting or filtering controls are displayed.
+The Browse screen lives in `app/(app)/browse/browse.tsx`. Its options menu contains
+Compact/Expanded, sorting, and filters. Selections update immediately; there is
+no Apply button. Reset clears filters and sorting without changing the card view.
+A graduation year applies when all four digits are entered, or when cleared.
+An incomplete year keeps the last valid year applied. Gender is a text field to
+match the free-text gender used by Profile; leave it blank for any gender.
 
-Compact is selected initially. The screen holds one `expanded` state and passes
-it to `components/user-view-selector.tsx` and every `UserCard`. The selector
-handles its own menu visibility and reports selections through `onChange`.
-Controls have accessibility labels and at least 44-pixel touch targets.
+Sort by first name, graduation year, or distance in either direction. Filter by
+role (driver/rider), gender, and graduation year together. Name/year sorting and
+filters use `/api/users/` with the backend names `sort`, `role`, `gender`, and
+`grad_year`. Distance sorting uses the existing `/api/users/miles-away` route,
+so ordering matches the route-distance values displayed on the cards. Missing
+distances appear last in both directions. A notice explains unavailable locations.
 
-Expanded shows the card's existing map placeholder; Compact hides it. The cards
-still display sample information, and the map is not interactive.
+Set `EXPO_PUBLIC_API_URL` in a local Expo `.env` and restart Expo. A physical phone
+needs a reachable server address. Requests use main's app-wide authentication
+wrapper and `/api/users/me` for the signed-in viewer. Results retain snake_case
+API names and use `id` as the list key. Card navigation passes the original record
+to main's current Profile screen. Refresh-on-focus, mini maps, and card layouts
+are preserved. Missing distance is shown as unavailable, never an invented zero.
 
-To check this feature, open Find Drivers and confirm both cards start compact.
-Open Display options from the header and select Expanded. Confirm the menu
-closes and both map placeholders appear. Reopen the menu and confirm Expanded
-is selected, then select Compact and confirm both placeholders disappear.
-Check that dismissing the menu without selecting a view preserves the layout.
-Switch to another tab and back, and confirm the control belongs only to Find Drivers.
+Loading, error/retry, and no-results states are included. Requests are cancelled
+when options change or Browse loses focus; obsolete responses cannot overwrite
+new results. No sample users or database seeds are included in the app.
 
-### Verify changes
+### Verification and remaining work
 
-- Install dependencies with `npm ci` (Node.js 22.13 or newer).
-- Run `npm run lint` and `npm run typecheck`.
-- Run `npx expo start`, then open the app in Expo Go.
-- Confirm Find Drivers appears first. Tap Map, Profile, and Find Drivers and
-  confirm the screen title and selected tab change together.
-- Check that only three tabs appear, the header matches the selected screen, and
-  the tab bar reaches the bottom safe area without an extra blank strip.
-- Open `/`, `/sign-in`, `/find-drivers`, `/map`, and `/profile` in the browser to check routes.
-- For browser preview, run `npm run web`.
+```bash
+npm run lint
+npm run typecheck
+node --experimental-strip-types --test tests/browse-users.test.mjs
+npx expo export --platform ios --output-dir /tmp/lionlift-ios-check
+```
+
+The five frontend service tests, lint, and iOS export pass. An isolated HTTP and
+PostgreSQL check also passed using the actual frontend services and authentication
+wrapper: combined filters, default/reset results, name/distance ordering, missing
+locations, empty results, and 401 sign-out. The selected backend route/profile/location
+and system suite has 82 passing tests and 10 failures after PR #126 merged: the
+removed `/api/users/all-locations` endpoint returns 404. The same failure was
+reproduced on main. This PR does not change backend files. Test fixtures were
+confined to test databases.
+
+Project-wide typechecking still fails on existing main errors: the same dependency
+installation reports 22 errors on main and 13 on this branch. No errors remain in
+the new Browse screen, menu, browse services, or UserCard. These counts describe
+main commit `8cd9705` and may change as teammates update shared files.
+
+Before marking the PR ready, check the complete screen on a device: open/close the
+menu, combine filters, enter/clear a year and gender, Reset, change sorting, switch
+Compact/Expanded, navigate to a profile, and return to Browse. Native map rendering
+and touch/keyboard behavior need this check; bundle export is not a device test.
+Main's remaining match/schedule placeholders and broader Map integration belong
+to issue #102.
