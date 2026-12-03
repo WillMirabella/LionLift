@@ -8,6 +8,7 @@ export type BrowseUser = {
   major: string | null;
   grad_year: number | null;
   car_id: number | null;
+  match?: number | null;
   gender?: string | null;
   description?: string | null;
   preferred_payment?: string | null;

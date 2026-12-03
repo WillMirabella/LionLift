@@ -23,7 +23,7 @@ test('handles results, empty lists, failures, and cancellation', async t => {
     else process.env.EXPO_PUBLIC_API_URL = originalUrl;
   });
   process.env.EXPO_PUBLIC_API_URL = 'http://localhost:5000';
-  const users = [{ id: 2, first_name: 'Alex', last_name: null, major: null, grad_year: 2027, car_id: 1 }];
+  const users = [{ id: 2, first_name: 'Alex', last_name: null, major: null, grad_year: 2027, car_id: 1, match: 75 }];
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json(users));
   assert.deepEqual(await fetchBrowseUsers(defaults), users);
   fetchMock.mock.mockImplementation(async () => Response.json([]));
