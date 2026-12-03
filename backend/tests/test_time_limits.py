@@ -112,7 +112,7 @@ def test_code_expiry_boundary(client, clock, store, outbox, elapsed, works):
     clock.advance(seconds=elapsed.total_seconds())
     response = verify(client, outbox)
     if works:
-        assert response.get_json() == {"status": "verified"}
+        assert response.get_json()["status"] == "verified"
     else:
         assert "expired" in response.get_json()["error"]
 
@@ -128,7 +128,7 @@ def test_new_code_replaces_old(client, clock, store, outbox):
         pytest.skip("both random codes matched")
     assert client.post("/api/auth/verify", json={"email": EMAIL, "code": first}).status_code == 400
     clock.advance(minutes=9)
-    assert verify(client, outbox).get_json() == {"status": "verified"}
+    assert verify(client, outbox).get_json()["status"] == "verified"
 
 
 # The expiry time saved is exactly CODE_EXPIRY_MINUTES after the code was sent

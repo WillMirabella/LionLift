@@ -237,7 +237,9 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     }));
   };
 
-  const revealPrivateFields = async () => {
+  // Shows someone else's contact info and records that you looked. Your own
+  // has nothing to record, so it's left out and your info is shown right away.
+  const revealPrivateFields = isPersonal ? undefined : async () => {
     const token = await getToken();
     const response = await fetch(`${API_URL}/api/contacts/${id}`, {
       method: 'POST',
@@ -279,11 +281,13 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           </View>
         </View>
       );
-    } else if (label == "Email" || label == "Phone Number") {
+    } else if ((label == "Email" || label == "Phone Number") && !isPersonal) {
+      // Someone else's contact info is hidden until revealed (and recorded);
+      // your own is just shown
       return (
         <RevealableLabeledText
           label={label}
-          value={revealedData[field] ?? profile[field]}
+          value={revealedData[field as "email" | "phone"] ?? profile[field]}
           onReveal={revealPrivateFields}
         />
       );
@@ -321,7 +325,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
               value={draftProfile.description}
               onChangeText={(text) => updateField("description", text)}
               multiline
-              returnKeyType="return"
+              returnKeyType="default"
               placeholder="Enter your description"
               onSubmitEditing={() => Keyboard.dismiss()}
             />

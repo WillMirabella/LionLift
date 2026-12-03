@@ -2,13 +2,14 @@ import pytest
 
 import db
 import services.location as location
-from tests.conftest import USER_COLUMNS
+from tests.conftest import USER_COLUMNS, signup_header
 
-# Tests for POST /api/users/update-user, the last step of creating a profile,
+# Tests for POST /api/users/update, which the last sign-up step and the
+# profile screen's Save button both use,
 # and for services/location.py, which turns the address into coordinates.
 # The geocoder is never called for real (see _no_real_geocoding in conftest.py).
 
-URL = "/api/users/update-user"
+URL = "/api/users/update"
 
 
 # A geocoder that finds every address at the same spot
@@ -23,7 +24,7 @@ class FoundGeocoder:
 
 def profile(email="abc123@psu.edu", **changes):
     body = {"email": email, "first_name": "Hannah", "last_name": "Okafor", "major": "Biology",
-            "graduation_year": "2027", "description": "hi", "street": "1600 Woodland Rd",
+            "grad_year": "2027", "description": "hi", "street": "1600 Woodland Rd",
             "city": "Abington", "state": "PA", "zip": "19001", "schedule": None, "driver": "false"}
     body.update(changes)
     return body
@@ -31,7 +32,8 @@ def profile(email="abc123@psu.edu", **changes):
 
 # Creates the account and returns the sign-in header set-password gives back
 def new_account(client, email="abc123@psu.edu"):
-    response = client.post("/api/auth/set-password", json={"email": email, "password": "abc12345!"})
+    response = client.post("/api/auth/set-password", json={"email": email, "password": "Abc12345!"},
+                           headers=signup_header(email))
     return {"Authorization": f"Bearer {response.get_json()['token']}"}
 
 
@@ -58,7 +60,7 @@ def test_fills_in_the_new_account(client, monkeypatch):
     monkeypatch.setattr(location, "Nominatim", FoundGeocoder)
     headers = new_account(client)
     response = client.post(URL, json=profile(), headers=headers)
-    assert response.status_code == 201
+    assert response.status_code == 200
     row = row_for("abc123@psu.edu")
     assert (row["first_name"], row["last_name"], row["major"], row["grad_year"]) == ("Hannah", "Okafor", "Biology", 2027)
     assert (row["street"], row["city"], row["state"], row["zip"]) == ("1600 Woodland Rd", "Abington", "PA", "19001")
@@ -71,7 +73,7 @@ def test_fills_in_the_new_account(client, monkeypatch):
 def test_password_is_kept(client):
     headers = new_account(client)
     client.post(URL, json=profile(), headers=headers)
-    assert client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "abc12345!"}).status_code == 200
+    assert client.post("/api/auth/login", json={"email": "abc123@psu.edu", "password": "Abc12345!"}).status_code == 200
 
 
 # A driver gets a car saved and linked to their account
@@ -79,7 +81,7 @@ def test_password_is_kept(client):
 def test_driver_gets_a_car(client):
     headers = new_account(client)
     body = profile(driver="true", car_make="Honda", car_model="Civic", car_year="2021", car_color="White")
-    assert client.post(URL, json=body, headers=headers).status_code == 201
+    assert client.post(URL, json=body, headers=headers).status_code == 200
     car_id = row_for("abc123@psu.edu")["car_id"]
     assert car_id is not None
     assert db.get_car_by_id(car_id)[1:] == ("Honda", "Civic", "White", 2021, 4)
@@ -106,14 +108,16 @@ def test_update_needs_a_login(client, header):
     assert row_for("abc123@psu.edu")["first_name"] is None
 
 
-# Signed in as one person, you can't change someone else's profile
+# Signed in as one person, you can't change someone else's profile: an email
+# in the body is ignored and only your own account is changed
 @pytest.mark.db
 def test_cannot_update_someone_else(client):
     new_account(client, "abc123@psu.edu")
     mine = new_account(client, "kmr5530@psu.edu")
     response = client.post(URL, json=profile(email="abc123@psu.edu", first_name="Kevin"), headers=mine)
-    assert response.status_code == 403
+    assert response.status_code == 200
     assert row_for("abc123@psu.edu")["first_name"] is None
+    assert row_for("kmr5530@psu.edu")["first_name"] == "Kevin"
 
 
 # The email comes from the token, so the body doesn't need one
@@ -122,16 +126,14 @@ def test_email_comes_from_the_token(client):
     headers = new_account(client)
     body = profile()
     del body["email"]
-    assert client.post(URL, json=body, headers=headers).status_code == 201
+    assert client.post(URL, json=body, headers=headers).status_code == 200
     assert row_for("abc123@psu.edu")["first_name"] == "Hannah"
 
 
-# ---- known bugs (recorded, not fixed here) ----
-
-# A valid token for an email with no account still reports success
+# A valid token for an email with no account is refused, and nothing is saved
 @pytest.mark.db
-@pytest.mark.xfail(reason="update-user reports success for an email with no account")
-def test_unknown_email_is_404(client):
+def test_token_without_an_account_is_refused(client):
     from tests.conftest import auth_header
     body = profile(email="nobody@psu.edu")
-    assert client.post(URL, json=body, headers=auth_header("nobody@psu.edu")).status_code == 404
+    assert client.post(URL, json=body, headers=auth_header("nobody@psu.edu")).status_code == 401
+    assert db.get_user_by_email("nobody@psu.edu") is None

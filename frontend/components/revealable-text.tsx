@@ -4,7 +4,9 @@ import { useState } from "react";
 
 type Props = {
   label: string;
-  value: string;
+  value?: string;
+  // Called on the first tap, before the value is shown. Without one there's
+  // nothing to record, so the value is shown from the start.
   onReveal?: () => Promise<void> | void;
 };
 
@@ -16,7 +18,7 @@ export default function RevealableLabeledText({
   value,
   onReveal
 }: Props){
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState(!onReveal);
 
   const handlePress = async () => {
     if (onReveal) {
@@ -32,7 +34,7 @@ export default function RevealableLabeledText({
         onPress={handlePress}
       >
         <Text style={styles.subheading}>
-          {revealed ? value : "Tap to Reveal"}
+          {revealed ? value ?? "-" : "Tap to Reveal"}
         </Text>
       </Pressable>
     </View>

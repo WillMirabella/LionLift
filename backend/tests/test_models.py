@@ -59,8 +59,8 @@ def test_make_driver_saves(monkeypatch):
     saved = []
     monkeypatch.setattr(db, "update_user", saved.append)
     user = make_user()
-    user.make_driver("Cash", 7)
-    assert (user.preferred_payment, user.car_id) == ("Cash", 7)
+    user.make_driver(7)
+    assert user.car_id == 7
     assert saved == [user]
 
 

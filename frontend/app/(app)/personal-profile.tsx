@@ -32,7 +32,7 @@ export default function PersonalProfileScreen() {
     }
   };
 
-  const [user, setUser] = useState("");
+  const [user, setUser] = useState<Record<string, any> | undefined>(undefined);
 
   useEffect(() => {
     handleGetSelf().then((result) => {

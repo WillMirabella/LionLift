@@ -5,6 +5,7 @@ import pytest
 
 import db
 import routes.auth as auth
+from tests.conftest import NEW_SIGNUP
 
 # Tests for routes/auth.py, the email verification endpoints.
 # The database functions are replaced with an in-memory store that behaves the
@@ -128,9 +129,11 @@ def test_resend_after_cooldown_replaces_code(client, store, outbox):
     assert client.post(VERIFY, json={"email": EMAIL, "code": second}).status_code == 200
 
 
-def test_request_after_verified(client, store, outbox):
+# Once the email is verified and its account exists, no new code is sent
+def test_request_after_verified(client, store, outbox, monkeypatch):
     client.post(REQUEST, json={"email": EMAIL})
     client.post(VERIFY, json={"email": EMAIL, "code": code_from(outbox)})
+    monkeypatch.setattr(db, "get_user_by_email", lambda email: (1, email, "hash"))
     response = client.post(REQUEST, json={"email": EMAIL})
     assert response.get_json() == {"status": "already_verified"}
     assert len(outbox) == 1
@@ -152,16 +155,22 @@ def test_verify_correct_code(client, store, outbox):
     client.post(REQUEST, json={"email": EMAIL})
     response = client.post(VERIFY, json={"email": EMAIL.upper(), "code": " " + code_from(outbox) + " "})
     assert response.status_code == 200
-    assert response.get_json() == {"status": "verified"}
+    assert response.get_json()["status"] == "verified"
     assert store.rows[EMAIL]["verified"] is True
     assert store.rows[EMAIL]["code_hash"] is None
 
 
+# A used code can't be used again. The older sign-up answered "verified" to any
+# code once the email was verified; the newer one needs a new code, since each
+# success gives out a sign-up token.
 def test_verify_again_after_success(client, store, outbox):
     client.post(REQUEST, json={"email": EMAIL})
     client.post(VERIFY, json={"email": EMAIL, "code": code_from(outbox)})
     response = client.post(VERIFY, json={"email": EMAIL, "code": "999999"})
-    assert response.get_json() == {"status": "verified"}
+    if NEW_SIGNUP:
+        assert response.status_code == 400 and "token" not in response.get_json()
+    else:
+        assert response.get_json() == {"status": "verified"}
 
 
 def test_wrong_code_counts_attempt(client, store, outbox):

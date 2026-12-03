@@ -11,7 +11,7 @@ type Props = {
   keyboardType?: "default" | "email-address" | "numeric" | "phone-pad" ; // If this ever has to be used with more keyboard types, we can add them here.
   onSubmitEditing?: () => void;
   isPassword?: boolean;
-  returnKeyType?: "next" | "done" | "go" | "none" | "return";
+  returnKeyType?: "next" | "done" | "go" | "none" | "default";
   ref?: Ref<ComponentRef<typeof TextInput>>;
 
   multiline?: boolean;

@@ -103,10 +103,14 @@ def test_sign_in_journey(server, outbox):
     # A wrong code doesn't sign in, the right one does
     code = code_for(outbox, email)
     assert call(server, "POST", "/api/auth/verify", {"email": email, "code": wrong_code(code)})[1] == {"error": "Incorrect code"}
-    assert call(server, "POST", "/api/auth/verify", {"email": email, "code": f" {code} "}) == (200, {"status": "verified"})
+    status, verified = call(server, "POST", "/api/auth/verify", {"email": email, "code": f" {code} "})
+    assert status == 200 and verified["status"] == "verified"
     assert db.is_email_verified(email)
 
-    # Once verified, no new code is sent
+    # Once the account is created, no new code is sent
+    status, _ = call(server, "POST", "/api/auth/set-password", {"email": email, "password": "Abc12345!"},
+                     token=verified.get("token"))
+    assert status == 201
     assert call(server, "POST", "/api/auth/request-code", {"email": email}) == (200, {"status": "already_verified"})
     assert len(outbox) == 1
 
@@ -157,10 +161,13 @@ def test_many_sign_ins_at_once(server, outbox):
 
 # The whole sign-up the app does: verify the email, set a password, then log in
 def test_sign_up_and_log_in(server, outbox):
-    email, password = "new1@psu.edu", "abc12345!"
+    email, password = "new1@psu.edu", "Abc12345!"
     assert call(server, "POST", "/api/auth/request-code", {"email": email})[0] == 200
-    assert call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})[0] == 200
-    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": password})
+    status, verified = call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})
+    assert status == 200
+    # Newer versions of /verify return the sign-up token set-password needs
+    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": password},
+                        token=verified.get("token"))
     assert status == 201 and body["token"].count(".") == 2
 
     # The new account is signed in already: its token opens its own profile
@@ -177,12 +184,16 @@ def test_sign_up_and_log_in(server, outbox):
     assert status == 400 and body["error"]
 
 
-# Students saved with a location show up on the map near where they live
+# Students saved with a location show up on the map near where they live. The
+# map reads the browse list, which only gives an approximate location.
 def test_saved_locations_show_on_the_map(server, save_user):
     save_user("a@psu.edu", latitude=40.1175, longitude=-75.1091)
     save_user("b@psu.edu", latitude=None, longitude=None)
-    status, points = call(server, "GET", "/api/users/all-locations", token=signed_in_token())
-    assert status == 200 and len(points) == 1
+    save_user("jmb5521@psu.edu")
+    status, users = call(server, "GET", "/api/users/", token=signed_in_token())
+    assert status == 200
+    points = [(user["latitude"], user["longitude"]) for user in users if user.get("latitude") is not None]
+    assert len(points) == 1
     assert abs(points[0][0] - 40.1175) <= 0.015 + 1e-9
 
 
