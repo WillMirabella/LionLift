@@ -16,6 +16,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Stepper from "../components/stepper";
 import { useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
+import { setToken } from "../api/session";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -39,44 +40,15 @@ export default function SetPasswordScreen() {
         console.log(result['error']);
         setErrorText(result['error']);
       }
-      else {
-        await handleSignIn();
+      else{
+        // The new account is signed in, so the rest of sign-up can save the profile
+        setToken(result['token']);
+        await SecureStore.setItemAsync('token', result.token);
         router.replace({
           pathname: '/create-profile',
           params: { email }
         });
       }
-    }
-  }
-
-  const handleSignIn = async () => {
-    const normalizedEmail = email.trim().toLowerCase();
-    const parts = normalizedEmail.split('@');
-
-    if (!normalizedEmail || !password) {
-      setErrorText('Enter an email and password');
-      return;
-    }
-    else if (parts.length != 2 || parts[1] != "psu.edu") {
-      setErrorText("Please use your @psu.edu email")
-      return;
-    };
-
-    const response = await fetch(`${API_URL}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', },
-      body: JSON.stringify({ email: normalizedEmail, password: password }),
-    });
-    const result = await response.json();
-    if (result['error'] != null) {
-      console.log(result['error']);
-      setErrorText(result['error']);
-    }
-    else {
-      await SecureStore.setItemAsync('token', result.token);
-      router.replace({
-        pathname: '/(app)/browse',
-      });
     }
   }
 

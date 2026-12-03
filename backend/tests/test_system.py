@@ -45,9 +45,11 @@ def outbox(monkeypatch):
 
 
 # Sends one HTTP request and returns (status code, parsed JSON or text)
-def call(base, method, path, body=None, raw=None, content_type="application/json"):
+def call(base, method, path, body=None, raw=None, content_type="application/json", token=None):
     data = raw if raw is not None else (None if body is None else json.dumps(body).encode())
     request = urllib.request.Request(base + path, data=data, method=method)
+    if token is not None:
+        request.add_header("Authorization", f"Bearer {token}")
     if data is not None:
         request.add_header("Content-Type", content_type)
     try:
@@ -60,6 +62,12 @@ def call(base, method, path, body=None, raw=None, content_type="application/json
         return status, json.loads(text)
     except ValueError:
         return status, text
+
+
+# A sign-in token, the same kind /api/auth/login gives the app
+def signed_in_token(email="jmb5521@psu.edu"):
+    from tests.conftest import auth_header
+    return auth_header(email)["Authorization"].split(" ", 1)[1]
 
 
 def code_for(outbox, email):
@@ -152,10 +160,18 @@ def test_sign_up_and_log_in(server, outbox):
     email, password = "new1@psu.edu", "abc12345!"
     assert call(server, "POST", "/api/auth/request-code", {"email": email})[0] == 200
     assert call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})[0] == 200
-    assert call(server, "POST", "/api/auth/set-password", {"email": email, "password": password})[0] == 201
+    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": password})
+    assert status == 201 and body["token"].count(".") == 2
+
+    # The new account is signed in already: its token opens its own profile
+    status, me = call(server, "GET", "/api/users/me", token=body["token"])
+    assert status == 200 and me["email"] == email
 
     status, body = call(server, "POST", "/api/auth/login", {"email": email, "password": password})
     assert status == 200 and body["token"].count(".") == 2
+
+    # Without a token, the app's data is off limits
+    assert call(server, "GET", "/api/users/")[0] == 401
 
     status, body = call(server, "POST", "/api/auth/login", {"email": email, "password": "wrong123!"})
     assert status == 400 and body["error"]
@@ -165,7 +181,7 @@ def test_sign_up_and_log_in(server, outbox):
 def test_saved_locations_show_on_the_map(server, save_user):
     save_user("a@psu.edu", latitude=40.1175, longitude=-75.1091)
     save_user("b@psu.edu", latitude=None, longitude=None)
-    status, points = call(server, "GET", "/api/users/all-locations")
+    status, points = call(server, "GET", "/api/users/all-locations", token=signed_in_token())
     assert status == 200 and len(points) == 1
     assert abs(points[0][0] - 40.1175) <= 0.015 + 1e-9
 
@@ -181,7 +197,7 @@ def test_new_users_show_up_in_browse_without_private_fields(server, outbox, save
         call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})
         save_user(email, last_name=last, gender="female", major="Biology", schedule=[(9, 17)] * 5)
 
-    status, users = call(server, "GET", "/api/users/?sort=last_name")
+    status, users = call(server, "GET", "/api/users/?sort=last_name", token=signed_in_token())
     assert status == 200
     assert [user["last_name"] for user in users] == ["Adams", "Zimmer"]
     for user in users:

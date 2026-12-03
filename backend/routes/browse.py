@@ -2,7 +2,7 @@ from flask import Blueprint, jsonify, request
 
 import db
 from schedule_similarity import parse_schedule, schedule_similarity
-from signed_in import current_user
+from signed_in import current_user, login_required
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
                          user_distance, user_location)
 from services.location import miles_away as miles_away_service
@@ -123,7 +123,11 @@ def _get_origin():
 # Sorting: sort, e.g. sort=distance or sort=-grad_year,last_name
 #          A leading "-" sorts that field in descending order.
 # Location: lat and lon, needed for max_distance and sorting by distance
-@browse_bp.get("/")  # this route would be .../api/users/
+# strict_slashes=False answers /api/users and /api/users/ the same, with no
+# redirect. Some phones drop the Authorization header when following a
+# redirect, which would make a signed-in request look signed out.
+@browse_bp.get("/", strict_slashes=False)  # this route would be .../api/users/
+@login_required
 def browse_users():
     try:
         filters = {
@@ -222,6 +226,7 @@ def update_my_profile():
         "state",
         "zip",
         "car_id",
+        "schedule",
     ]
 
     for field in updatable_fields:
@@ -279,6 +284,7 @@ def _car(user):
 # the viewer and how well their schedules match. Contact info is only given
 # out by POST /api/contacts/<id>, which records that it was asked for.
 @browse_bp.get("/<int:user_id>")
+@login_required
 def user_profile(user_id):
     row = db.get_user_by_id(user_id)
     if row is None:

@@ -1,12 +1,8 @@
-import { View, StyleSheet, Text, FlatList, TouchableWithoutFeedback, Pressable } from "react-native";
+import { View, StyleSheet, Text, FlatList, Pressable } from "react-native";
 import { colors } from "../../constants/colors";
-import { usePanGesture, GestureDetector, GestureHandlerRootView, Gesture, Touchable } from 'react-native-gesture-handler';
-import { useState } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 
-export default function ComplexSchedule({ isEditing, value }: { isEditing: boolean; value: object }) {
-  console.log("ComplexSchedule value prop:", value);
-  var schedule: ([number, number] | null)[] = value|| [null, null, null, null, null]; // Initialize with 5 days of null if no value is provided
-
+export default function ComplexSchedule({ isEditing, schedule }: { isEditing: boolean; schedule: ([number, number] | null)[]; }) {
   const startTime = 8; // 8 AM
   const endTime = 20; // 8 PM
 
@@ -97,8 +93,6 @@ export default function ComplexSchedule({ isEditing, value }: { isEditing: boole
         }
 
         updateFilledSlots();
-        console.log("Updated schedule:", schedule);
-        value = JSON.stringify(schedule) as unknown as [number, number][]; // Update the value prop with the new schedule
       }
     };
 

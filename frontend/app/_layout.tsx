@@ -1,4 +1,8 @@
 import { Stack } from 'expo-router';
+import { installAuthFetch } from '../api/session';
+
+// Sends the sign-in token with every request to the backend
+installAuthFetch();
 
 // Extremely helpful documentation on adding authentication to this:
 // https://docs.expo.dev/router/advanced/authentication/

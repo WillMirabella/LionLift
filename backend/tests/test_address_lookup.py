@@ -28,8 +28,8 @@ def failing_geocoder(error):
 
 
 def sign_up_and_fill_profile(client):
-    client.post("/api/auth/set-password", json={"email": EMAIL, "password": "Lion2026!go"})
-    return client.post(URL, json={
+    token = client.post("/api/auth/set-password", json={"email": EMAIL, "password": "Lion2026!go"}).get_json()["token"]
+    return client.post(URL, headers={"Authorization": f"Bearer {token}"}, json={
         "email": EMAIL, "first_name": "Kayla", "last_name": "Romano", "major": "Psychology",
         "graduation_year": "2027", "street": "1600 Woodland Rd", "city": "Abington", "state": "PA",
         "zip": "19001", "schedule": None, "driver": "false",
