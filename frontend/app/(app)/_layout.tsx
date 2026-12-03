@@ -57,7 +57,7 @@ export default function NavBar() {
         }}
       />
       <Tabs.Screen
-        name="profile"
+        name="personal-profile"
         options={{
           title: "Profile",
           headerShown: false,

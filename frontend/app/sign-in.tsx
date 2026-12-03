@@ -15,6 +15,7 @@ import BigButton from "../components/buttons/big-button";
 import SmallButton from "../components/buttons/small-button";
 import Divider from "../components/divider";
 import { KeyboardAvoidingView } from "react-native";
+import * as SecureStore from 'expo-secure-store';
 import { setToken } from "../api/session";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -25,38 +26,39 @@ export default function SignInScreen() {
   const [password, setPassword] = useState("");
 
   const handleSignIn = async () => {
-    const normalizedEmail=email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
     const parts = normalizedEmail.split('@');
 
     if (!normalizedEmail || !password) {
       setErrorText('Enter an email and password');
       return;
     }
-    else if(parts.length!=2 || parts[1]!="psu.edu"){
+    else if (parts.length != 2 || parts[1] != "psu.edu") {
       setErrorText("Please use your @psu.edu email")
       return;
     };
 
     const response = await fetch(`${API_URL}/api/auth/login`, {
       method: 'POST',
-      headers: {'Content-Type': 'application/json',},
+      headers: { 'Content-Type': 'application/json', },
       body: JSON.stringify({ email: normalizedEmail, password: password }),
     });
     const result = await response.json();
-    if (result['error']!=null){
+    if (result['error'] != null) {
       console.log(result['error']);
       setErrorText(result['error']);
     }
     else{
       // Keeps the token so the protected screens and routes work
       setToken(result['token']);
+      await SecureStore.setItemAsync('token', result.token);
       router.replace({
-          pathname: '/(app)/browse'
-        });
-      }
+        pathname: '/(app)/browse',
+      });
+    }
   }
-      
-  function handleSignUp(){
+
+  function handleSignUp() {
     router.replace("/verify-email");
   }
   return (
@@ -65,7 +67,7 @@ export default function SignInScreen() {
       <StatusBar barStyle="light-content" backgroundColor={colors.secondary} />
       <SafeAreaView style={{ flex: 0, backgroundColor: colors.secondary }} />
       <View style={{ flex: 1, backgroundColor: colors.secondary }}>
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}  style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
           <View style={styles.titleContainer}>
             <Text style={styles.title}>Lion Lift</Text>
             <Text style={styles.subtitle}>PENN STATE ABINGTON</Text>
@@ -91,7 +93,7 @@ export default function SignInScreen() {
               onSubmitEditing={handleSignIn}
             />
 
-            <View style={{ flexDirection: "row-reverse",  justifyContent: 'space-between'}}>
+            <View style={{ flexDirection: "row-reverse", justifyContent: 'space-between' }}>
               <SmallButton
                 text="Forgot password?"
                 onPress={() =>
