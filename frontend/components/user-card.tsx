@@ -48,6 +48,15 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
                 <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
                 <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
+            {user["car_id"] != null && (
+              <Ionicons
+                name="car-outline"
+                size={28}
+                color={colors.secondary}
+                style={styles(mapMode).driverIcon}
+                accessibilityLabel="Driver"
+              />
+            )}
         </View>
 
         <DaySchedule></DaySchedule>
@@ -59,16 +68,6 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             startingLongitude={user["longitude"]}
           />
         </View>}
-
-        {user["car_id"] != null && (
-          <Ionicons
-            name="car-outline"
-            size={28}
-            color={colors.secondary}
-            style={styles(mapMode).driverIcon}
-            accessibilityLabel="Driver"
-          />
-        )}
     </Pressable>
   );
 }
@@ -93,8 +92,11 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     backgroundColor: colors.border,
   },
   driverIcon: {
-    alignSelf: "flex-start",
-    marginTop: 12,
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: "18%",
+    textAlign: "center",
   },
   heading: {
     fontSize: 24,
