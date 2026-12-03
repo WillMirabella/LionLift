@@ -105,7 +105,7 @@ export default function SetPasswordScreen() {
           <View style={styles.sheet}>
             <BackButton onPress={goBack} />
             {!isReset && <Stepper step={3} steps={7} />}
-            <Text style={styles.heading}>{isReset ? "New Password" : "Set Password"}</Text>
+            <Text style={[styles.heading, isReset && styles.resetHeading]}>{isReset ? "New Password" : "Set Password"}</Text>
 
             <CustomTextInput
               label="Password"
@@ -206,6 +206,9 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     marginVertical: 24,
+  },
+  resetHeading: {
+    marginTop: 76,
   },
   text: {
     color: colors.primary,

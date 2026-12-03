@@ -340,7 +340,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         {renderField("Phone Number", "phone")}
         <RevealableLabeledText
           label={"Email"}
-          value={email}
+          value={revealedData.email ?? email}
           onReveal={revealPrivateFields}
         />
       </ScrollView>

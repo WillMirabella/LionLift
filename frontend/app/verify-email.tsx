@@ -91,7 +91,7 @@ export default function VerifyEmailScreen() {
                 steps={7}
               />
             )}
-            <Text style={styles.heading}>{isReset ? "Reset Password" : "Verify Email"}</Text>
+            <Text style={[styles.heading, isReset && styles.resetHeading]}>{isReset ? "Reset Password" : "Verify Email"}</Text>
             <CustomTextInput
               label="Penn State Email"
               placeholder="abc123@psu.edu"
@@ -127,6 +127,9 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: "bold",
     marginVertical: 24,
+  },
+  resetHeading: {
+    marginTop: 76,
   },
   errorText: {
     color: colors.error,
