@@ -25,6 +25,11 @@ type Props = {
 
 
 export default function UserCard({ user, expanded=false, mapMode=false, milesAway=null}: Props) {
+  const match = "match" in user ? user.match : null;
+  const matchLabel = typeof match === "number" && Number.isFinite(match) && match >= 0 && match <= 100
+    ? `${match}% match`
+    : "Match unavailable";
+
   return (
     <Pressable 
       style={styles(mapMode).card} 
