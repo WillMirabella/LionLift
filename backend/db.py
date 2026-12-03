@@ -266,10 +266,10 @@ def insert_car(c):
 def update_car(c):
     query = """
         UPDATE cars
-        SET make = %s, model = %s, color = %s, year = %s, capacity = %s
+        SET make = %s, model = %s, color = %s, year = %s
         WHERE id = %s;
     """
-    new_car_data= (c.make, c.model, c.color, c.year, c.capacity, c.id)
+    new_car_data= (c.make, c.model, c.color, c.year, c.id)
 
     conn = get_connection()
     curr = conn.cursor()

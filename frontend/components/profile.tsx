@@ -21,7 +21,7 @@ import CustomTextInput from "../components/custom-text-input";
 import IconButton from "../components/buttons/icon-button";
 import Map from "../components/map";
 import ProfilePicture from "../components/profile-picture";
-import { getToken } from "../services/user-service";
+import { getToken, getCar } from "../services/user-service";
 
 function handleSignOut() {
   router.replace({
@@ -30,7 +30,23 @@ function handleSignOut() {
 }
 
 type Props = {
-  user?: object;
+  user?: {
+    id?: string | number;
+    first_name?: string;
+    last_name?: string;
+    phone?: string;
+    email?: string;
+    gender?: string;
+    description?: string;
+    grad_year?: string | number;
+    major?: string;
+    schedule?: unknown;
+    preferred_payment?: string;
+    car_id?: string | number;
+    latitude?: number;
+    longitude?: number;
+    [key: string]: any;
+  };
   isPersonal?: boolean;
 };
 
@@ -41,47 +57,76 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   //const { firstName, lastName, gender, description, gradYear, major, preferredPayment } = useLocalSearchParams<{ firstName: string, lastName: string, gender: string, description: string, gradYear: string, major: string, preferredPayment: string }>();
   //const { user, isPersonal } = useLocalSearchParams<{ user: string, isPersonal: string }>();
 
-  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car, latitude, longitude } = user
+  const { id, first_name, last_name, phone, email, gender, description, grad_year, major, schedule, preferred_payment, car_id, latitude, longitude } = user ?? {};
 
   const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
   // Track profile editing mode
   const [isEditing, setIsEditing] = useState(false);
 
-  const mapUserToProfile = (u: any = {}) => ({
-    name: [u.first_name, u.last_name].filter(Boolean).join(" "),
-    description: u.description || "No description available.",
-    gender: u.gender || "-",
-    major: u.major || "-",
-    gradYear: String(u.grad_year || "2030"),
-    preferredPayment: u.preferred_payment || "-",
-    phone: u.phone || "-",
-    email: u.email || "-",
-    street: u.street || "-",
-    city: u.city || "-",
-    state: u.state || "-",
-    zipCode: u.zip || "-",
-    make: u.car?.make || "-",
-    model: u.car?.model || "-",
-    year: String(u.car?.year || "2020"),
-    color: u.car?.color || "-",
-    schedule_hours: u.schedule_hours || [null, null, null, null, null],
-  });
+  const [carData, setCarData] = useState<any>(null);
+
+  const mapUserToProfile = (u: any = {}, c: any = null) => {
+    const rawCar = Array.isArray(c) ? c[0] : (c?.car ?? c);
+
+    return {
+      name: [u.first_name, u.last_name].filter(Boolean).join(" "),
+      description: u.description || "No description available.",
+      gender: u.gender || "-",
+      major: u.major || "-",
+      gradYear: String(u.grad_year || "2030"),
+      preferredPayment: u.preferred_payment || "-",
+      phone: u.phone || "-",
+      email: u.email || "-",
+      street: u.street || "-",
+      city: u.city || "-",
+      state: u.state || "-",
+      zip: u.zip || "-",
+      driver: Boolean(u.car_id),
+      car_id: u.car_id ?? null,
+      car_make: rawCar?.make ?? rawCar?.car_make ?? "-",
+      car_model: rawCar?.model ?? rawCar?.car_model ?? "-",
+      car_year: String(rawCar?.year ?? rawCar?.car_year ?? "2020"),
+      car_color: rawCar?.color ?? rawCar?.car_color ?? "-",
+      schedule_hours: u.schedule_hours || [null, null, null, null, null],
+    };
+  };
 
   // Profile information
   const [profile, setProfile] = useState(() => mapUserToProfile(user));
+  const [profileUser, setProfileUser] = useState(user);
 
   // Temporary profile information while editing
   const [draftProfile, setDraftProfile] = useState(() => mapUserToProfile(user));
 
-  // Keep state in sync if parent passes an updated `user` prop
   useEffect(() => {
-    if (user && !isEditing) {
-      const mapped = mapUserToProfile(user);
+    setProfileUser(user);
+  }, [user]);
+
+  useEffect(() => {
+    let isActive = true;
+
+    if (isPersonal && user?.car_id) {
+      getCar().then((data) => {
+        if (isActive && data) {
+          setCarData(data);
+        }
+      });
+    }
+
+    return () => {
+      isActive = false;
+    };
+  }, [isPersonal, user?.car_id]);
+
+  useEffect(() => {
+    if (profileUser && !isEditing) {
+      const mapped = mapUserToProfile(profileUser, carData);
       setProfile(mapped);
       setDraftProfile(mapped);
     }
-  }, [user]);
+  }, [profileUser, carData]);
+
 
   // Enable editing
   const startEditing = () => {
@@ -124,6 +169,16 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           phone: cleanValue(draftProfile.phone),
           schedule: draftProfile.schedule_hours,
           schedule_hours: draftProfile.schedule_hours,
+          street: draftProfile.street,
+          city: draftProfile.city,
+          state: draftProfile.state,
+          zip: draftProfile.zip,
+          driver: Boolean(car_id),
+          car_id: draftProfile.car_id,
+          car_make: draftProfile.car_make,
+          car_model: draftProfile.car_model,
+          car_year: draftProfile.car_year,
+          car_color: draftProfile.car_color,
         }),
       });
 
@@ -134,7 +189,18 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         return;
       }
 
-      const normalizedUser = mapUserToProfile(updatedUser);
+      const savedCar = draftProfile.car_id
+        ? {
+            make: cleanValue(draftProfile.car_make),
+            model: cleanValue(draftProfile.car_model),
+            year: cleanValue(draftProfile.car_year),
+            color: cleanValue(draftProfile.car_color),
+          }
+        : null;
+
+      setCarData(savedCar);
+      setProfileUser(updatedUser);
+      const normalizedUser = mapUserToProfile(updatedUser, savedCar);
       setProfile(normalizedUser);
       setDraftProfile(normalizedUser);
       setIsEditing(false);
@@ -279,27 +345,6 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         />
       </ScrollView>
     </View>,
-
-    // Card 1.25: Car Info (only for personal profile)
-    <View style={styles.card}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 24 }}
-        automaticallyAdjustKeyboardInsets={true}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive"
-        showsVerticalScrollIndicator={true}
-        nestedScrollEnabled
-      >
-        <Text style={styles.heading}>Car Information</Text>
-        
-        {renderField("Make", "make")}
-        {renderField("Model", "model")}
-        {renderField("Year", "year")}
-        {renderField("Color", "color")}
-      </ScrollView>
-    </View>,
-
     // Card 2: Schedule
     <View style={styles.card}>
       <View style={styles.map}>
@@ -324,9 +369,31 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
 
   const privateCards = [
     cards[0],
-    cards[1],
-    cards[2],
-    // Card 1.5: Private Info (only for personal profile)
+    // Card: Car Info (only for personal profile)
+    <View style={styles.card}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingBottom: 24 }}
+        automaticallyAdjustKeyboardInsets={true}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="interactive"
+        showsVerticalScrollIndicator={true}
+        nestedScrollEnabled
+      >
+        <Text style={styles.heading}>Car Information</Text>
+        {car_id == null ? (
+          <Text style={styles.subheading}>You are not a driver</Text>
+        ) : (
+          <View>
+            {renderField("Make", "car_make")}
+            {renderField("Model", "car_model")}
+            {renderField("Year", "car_year")}
+            {renderField("Color", "car_color")}
+          </View>
+        )}
+      </ScrollView>
+    </View>,
+    // Card: Private Info (only for personal profile)
     <View style={styles.card}>
       <ScrollView
         style={{ flex: 1 }}
@@ -338,14 +405,15 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         nestedScrollEnabled
       >
         <Text style={styles.heading}>Private Information</Text>
-        
+
         {renderField("Street", "street")}
         {renderField("City", "city")}
         {renderField("State", "state")}
-        {renderField("Zip Code", "zipCode")}
+        {renderField("Zip Code", "zip")}
       </ScrollView>
     </View>,
-    cards[3],
+    cards[1],
+    cards[2],
   ]
 
   return (

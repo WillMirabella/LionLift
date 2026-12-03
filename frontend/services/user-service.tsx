@@ -37,6 +37,29 @@ export const getSelf = async (): Promise<User | null> => {
   }
 };
 
+// Gets current user's car
+export const getCar = async () => {
+  try {
+    const token = await getToken();
+    const response = await fetch(`${API_URL}/api/users/car`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    const result = await response.json();
+    if (!response.ok || result?.error) {
+      return null;
+    }
+    return result;
+  } catch (error) {
+    console.error("Error fetching car:", error);
+    return null;
+  }
+};
+
 // Gets all users
 export const getUsers = async (): Promise<User[]> => {
   try {

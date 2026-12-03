@@ -57,8 +57,7 @@ class User:
                 "\ncar_id: " + str(self.car_id))
 
     # Promotes a user to a driver by filling in extra fields and links a user to a specified car
-    def make_driver(self, preferred_payment, car_id):
-        self.preferred_payment = preferred_payment
+    def make_driver(self, car_id):
         self.car_id = car_id
         
         db.update_user(self)

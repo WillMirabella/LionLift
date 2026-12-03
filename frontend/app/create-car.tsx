@@ -108,7 +108,7 @@ export default function CreateCarScreen() {
       },
       body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, graduation_year:params.graduationYear,
                               street:params.street, city:params.city, state:params.state, zip:params.zipCode, schedule:params.schedule, 
-                              driver:params.driver, car_make:params.carMake, car_model:params.carModel, car_year:params.carYear, car_color:params.carColor,
+                              driver:driver, car_make:car.make.trim(), car_model:car.model.trim(), car_year:car.year.trim(), car_color:car.color.trim(),
       }),
     });
     const result = await response.json();
