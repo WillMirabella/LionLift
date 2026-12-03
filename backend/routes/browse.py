@@ -1,7 +1,8 @@
 from flask import Blueprint, jsonify, request
 
 import db
-from schedule_similarity import parse_schedule, schedule_similarity
+import json
+from schedule_similarity import DAYS_PER_WEEK, parse_schedule, schedule_similarity, to_hours
 from signed_in import current_user, login_required
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
                          user_distance, user_location)
@@ -47,6 +48,46 @@ def _schedule_hours(user):
         return [None if day is None else list(day) for day in parse_schedule(user.get("schedule"))]
     except ValueError:
         return None
+
+
+# Adds schedule_hours to a user being sent to the app, and rewrites their
+# schedule as JSON text ("[[9.0,17.0],null,...]"), so the app can JSON.parse it
+# even if it was saved in Postgres' own array format ("{{9,17},{NULL,NULL}}").
+def _send_schedule(user):
+    hours = _schedule_hours(user)
+    user["schedule_hours"] = hours
+    if hours is not None:
+        user["schedule"] = json.dumps(hours, separators=(",", ":"))
+    return user
+
+
+# Turns a schedule sent by the app into the JSON text that gets saved:
+# one [arrival, departure] pair in hours per weekday, or null for a day off.
+# Accepts a list or JSON text. A day left blank ([null, null], [] or null),
+# or with no time between arrival and departure, is a day off.
+# Raises ValueError for anything else that can't be read.
+def _clean_schedule(value):
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return json.dumps([None] * DAYS_PER_WEEK)
+
+    days = value
+    if isinstance(value, str):
+        days = json.loads(value) if value.strip().startswith("[") else parse_schedule(value)
+    if not isinstance(days, list) or len(days) > 7:
+        raise ValueError("schedule must be a list of at most 7 days")
+
+    cleaned = []
+    for day in days:
+        if day is None or (isinstance(day, (list, tuple)) and all(part is None for part in day)):
+            cleaned.append(None)
+            continue
+        if not isinstance(day, (list, tuple)) or len(day) != 2:
+            raise ValueError("each day must be [arrival, departure] or null")
+        start, end = to_hours(day[0]), to_hours(day[1])
+        cleaned.append([start, end] if end > start else None)
+
+    cleaned += [None] * (DAYS_PER_WEEK - len(cleaned))
+    return json.dumps(cleaned, separators=(",", ":"))
 
 
 # Copy of a user with their location snapped to about a mile. Distances are
@@ -170,7 +211,7 @@ def browse_users():
         # Schedule match is only known when the viewer is signed in
         if viewer is not None:
             user["match"] = _match_percent(viewer, user)
-        user["schedule_hours"] = _schedule_hours(user)
+        _send_schedule(user)
         for field in PRIVATE_FIELDS:
             user.pop(field, None)
 
@@ -185,7 +226,7 @@ def my_profile():
     if user is None:
         return jsonify({"error": "Sign in to see your profile"}), 401
     user.pop("password", None)
-    user["schedule_hours"] = _schedule_hours(user)
+    _send_schedule(user)
     return jsonify(user)
 
 # Returns the signed-in user's own car
@@ -233,6 +274,15 @@ def update_my_profile():
         if field in data:
             user[field] = data[field]
 
+    # The schedule is saved as JSON text with null for days off. Saving the
+    # app's list directly made Postgres store "{{9,17},{NULL,NULL}}", which the
+    # app's JSON.parse can't read, and a plain null day made the save fail.
+    if "schedule" in data:
+        try:
+            user["schedule"] = _clean_schedule(data["schedule"])
+        except ValueError as error:
+            return jsonify({"error": f"Couldn't read the schedule: {error}"}), 400
+
     try:
         user["latitude"], user["longitude"] = address_to_lat_long(
             data.get('street'), 
@@ -263,7 +313,7 @@ def update_my_profile():
     db.update_user(user)
 
     user.pop("password", None)
-    user["schedule_hours"] = _schedule_hours(user)
+    _send_schedule(user)
     return jsonify(user)
 
 
@@ -298,7 +348,7 @@ def user_profile(user_id):
             distance = user_distance(user, origin)
             user["distance"] = None if distance is None else round(distance, 2)
         user["match"] = _match_percent(viewer, user)
-    user["schedule_hours"] = _schedule_hours(user)
+    _send_schedule(user)
     user["car"] = _car(user)
 
     for field in PRIVATE_FIELDS:
