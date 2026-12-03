@@ -1,8 +1,7 @@
-import json
-
 from flask import Blueprint, jsonify, request
 
 import db
+import json
 from schedule_similarity import DAYS_PER_WEEK, parse_schedule, schedule_similarity, to_hours
 from signed_in import current_user, login_required
 from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, row_to_user, search_users,
