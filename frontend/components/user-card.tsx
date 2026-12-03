@@ -11,16 +11,19 @@ import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
 
+import type { BrowseUser } from "../services/browse-users";
+import type { User } from "../models/user";
+
 type Props = {
-  user: string
+  user: BrowseUser | User
   expanded?: boolean;
   mapMode?: boolean;
-  milesAway?: number;
+  milesAway?: number | null;
 };
 
 
 
-export default function UserCard({ user, expanded=false, mapMode=false, milesAway=0}: Props) {
+export default function UserCard({ user, expanded=false, mapMode=false, milesAway=null}: Props) {
   return (
     <Pressable 
       style={styles(mapMode).card} 
@@ -28,7 +31,7 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
       onPress={() => {
         // navigate to the user profile page using expo router
         router.push({
-          pathname: "(app)/browse/user-profile",
+          pathname: "/(app)/browse/user-profile",
           params: {
             user: JSON.stringify(user),
           },
@@ -38,8 +41,8 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}/>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
-                <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
-                <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
+                <Text style={styles(mapMode).heading}>{"first_name" in user ? user.first_name : user.firstName} {"last_name" in user ? user.last_name : user.lastName}</Text>
+                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text>
                 <Text style={styles(mapMode).subheading}>99% match</Text>     
             </View>
         </View>
@@ -49,8 +52,8 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
         {expanded && <View style={styles(mapMode).map}>
           <Map
             isMini={true}
-            startingLatitude={user["latitude"]}
-            startingLongitude={user["longitude"]}
+            startingLatitude={"latitude" in user ? user.latitude ?? undefined : undefined}
+            startingLongitude={"longitude" in user ? user.longitude ?? undefined : undefined}
           />
         </View>}
         

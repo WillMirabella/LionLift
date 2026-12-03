@@ -85,15 +85,17 @@ export const getMilesAway = async (
   lat1: number | null,
   lon1: number | null,
   lat2: number | null,
-  lon2: number | null
+  lon2: number | null,
+  signal?: AbortSignal
 ): Promise<number | null> => {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
+  if ([lat1, lon1, lat2, lon2].some(value => value == null || !Number.isFinite(value))) return null;
 
   try {
     const response = await fetch(`${API_URL}/api/users/miles-away`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lat1, lon1, lat2, lon2 }),
+      signal,
     });
 
     const result = await response.json();
@@ -101,8 +103,9 @@ export const getMilesAway = async (
       console.log(result.error);
       return null;
     }
-    return result.miles;
+    return typeof result.miles === "number" && Number.isFinite(result.miles) ? result.miles : null;
   } catch (error) {
+    if (signal?.aborted) throw error;
     console.error('Error calculating distance:', error);
     return null;
   }
