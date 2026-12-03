@@ -64,11 +64,15 @@ def sign_up(server, outbox, person):
 
     # verify-email.tsx, then verify-code.tsx
     assert call(server, "POST", "/api/auth/request-code", {"email": email})[0] == 200
-    status, _ = call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})
+    status, verified = call(server, "POST", "/api/auth/verify", {"email": email, "code": code_for(outbox, email)})
     assert status == 200
 
-    # set-password.tsx: the new account is signed in from here on
-    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": PASSWORD})
+    # set-password.tsx: the new account is signed in from here on. Newer
+    # versions of /verify return a short-lived sign-up token that set-password
+    # needs; older ones don't, and set-password reads the email instead, so
+    # both are sent
+    status, body = call(server, "POST", "/api/auth/set-password", {"email": email, "password": PASSWORD},
+                        token=verified.get("token"))
     assert status == 201
     token = body["token"]
 
