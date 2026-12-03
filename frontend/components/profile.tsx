@@ -237,7 +237,9 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
     }));
   };
 
-  const revealPrivateFields = async () => {
+  // Shows someone else's contact info and records that you looked. Your own
+  // has nothing to record, so it's left out and your info is shown right away.
+  const revealPrivateFields = isPersonal ? undefined : async () => {
     const token = await getToken();
     const response = await fetch(`${API_URL}/api/contacts/${id}`, {
       method: 'POST',
@@ -350,15 +352,11 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         <Divider />
 
         {renderField("Phone Number", "phone")}
-        {isPersonal ? (
-          <LabeledText label={"Email"} value={email ?? "-"} />
-        ) : (
-          <RevealableLabeledText
-            label={"Email"}
-            value={email ?? "-"}
-            onReveal={revealPrivateFields}
-          />
-        )}
+        <RevealableLabeledText
+          label={"Email"}
+          value={email}
+          onReveal={revealPrivateFields}
+        />
       </ScrollView>
     </View>,
     // Card 2: Schedule
