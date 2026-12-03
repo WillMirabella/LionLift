@@ -24,6 +24,7 @@ import Map from "../components/map";
 import { getToken, getCar } from "../services/user-service";
 import { signOut } from "../api/session";
 import * as SecureStore from "expo-secure-store";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 // Forgets the login and goes back to sign in. Only changing the screen left
 // the token in place, so the signed-in screens and routes still worked.
@@ -475,7 +476,9 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         >
           {/* Profile Picture */}
           <View style={styles.profilePictureContainer}>
-            <View style={styles.profilePicture} />
+            <View style={styles.profilePicture}>
+            <Ionicons name="person" size={65} color={colors.background} />
+          </View>
           </View>
 
           {/* Editable Profile Name */}
@@ -540,6 +543,8 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     backgroundColor: colors.border,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   heading: {
