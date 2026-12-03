@@ -177,12 +177,16 @@ def test_sign_up_and_log_in(server, outbox):
     assert status == 400 and body["error"]
 
 
-# Students saved with a location show up on the map near where they live
+# Students saved with a location show up on the map near where they live. The
+# map reads the browse list, which only gives an approximate location.
 def test_saved_locations_show_on_the_map(server, save_user):
     save_user("a@psu.edu", latitude=40.1175, longitude=-75.1091)
     save_user("b@psu.edu", latitude=None, longitude=None)
-    status, points = call(server, "GET", "/api/users/all-locations", token=signed_in_token())
-    assert status == 200 and len(points) == 1
+    save_user("jmb5521@psu.edu")
+    status, users = call(server, "GET", "/api/users/", token=signed_in_token())
+    assert status == 200
+    points = [(user["latitude"], user["longitude"]) for user in users if user.get("latitude") is not None]
+    assert len(points) == 1
     assert abs(points[0][0] - 40.1175) <= 0.015 + 1e-9
 
 

@@ -106,7 +106,7 @@ export default function CreateCarScreen() {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${token}`,
       },
-      body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, graduation_year:params.graduationYear,
+      body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, grad_year:params.graduationYear,
                               street:params.street, city:params.city, state:params.state, zip:params.zipCode, schedule:params.schedule, 
                               driver:driver, car_make:car.make.trim(), car_model:car.model.trim(), car_year:car.year.trim(), car_color:car.color.trim(),
       }),

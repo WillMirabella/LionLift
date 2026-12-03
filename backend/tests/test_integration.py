@@ -76,7 +76,7 @@ def sign_up(server, outbox, person):
     car = person.get("car", {"make": "", "model": "", "year": "", "color": ""})
     status, body = call(server, "POST", "/api/users/update", {
         "email": email, "first_name": person["firstName"], "last_name": person["lastName"],
-        "major": person["major"], "graduation_year": person["graduationYear"],
+        "major": person["major"], "grad_year": person["graduationYear"],
         "street": person["street"], "city": person["city"], "state": person["state"],
         "zip": person["zipCode"], "schedule": person["schedule"], "driver": person["driver"],
         "car_make": car["make"], "car_model": car["model"], "car_year": car["year"],
@@ -128,9 +128,8 @@ def test_rider_and_driver_sign_up_and_log_in(server, outbox, geocoder):
     assert (car["make"], car["model"], car["color"], car["year"]) == ("Honda", "Civic", "Blue", 2018)
 
 
-# create-car sends graduation_year, but /api/users/update only reads grad_year,
-# so the year picked during sign-up is dropped
-@pytest.mark.xfail(strict=True, reason="sign-up sends graduation_year; the update route reads grad_year")
+# create-car used to send graduation_year, which /api/users/update doesn't
+# read, so the year picked during sign-up was dropped
 def test_graduation_year_from_sign_up_is_saved(server, outbox, geocoder):
     token = sign_up(server, outbox, RIDER)
     assert call(server, "GET", "/api/users/me", token=token)[1]["grad_year"] == 2027

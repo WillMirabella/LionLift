@@ -88,13 +88,12 @@ def test_schedule_round_trip():
     assert parse_schedule(row_dict(user.id)["schedule"]) == parse_schedule(schedule)
 
 
-# make_driver saves the payment and car through update_user
+# make_driver saves the car through update_user
 def test_update_user_through_make_driver():
     user = new_user()
     car = Car(None, "Toyota", "Camry", 2024, "Black")
-    user.make_driver("Venmo", car.id)
-    row = row_dict(user.id)
-    assert (row["preferred_payment"], row["car_id"]) == ("Venmo", car.id)
+    user.make_driver(car.id)
+    assert row_dict(user.id)["car_id"] == car.id
 
 
 # update_user changes the existing row instead of adding a new one

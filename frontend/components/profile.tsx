@@ -279,11 +279,13 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           </View>
         </View>
       );
-    } else if (label == "Email" || label == "Phone Number") {
+    } else if ((label == "Email" || label == "Phone Number") && !isPersonal) {
+      // Someone else's contact info is hidden until revealed (and recorded);
+      // your own is just shown
       return (
         <RevealableLabeledText
           label={label}
-          value={revealedData[field] ?? profile[field]}
+          value={revealedData[field as "email" | "phone"] ?? profile[field]}
           onReveal={revealPrivateFields}
         />
       );
@@ -321,7 +323,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
               value={draftProfile.description}
               onChangeText={(text) => updateField("description", text)}
               multiline
-              returnKeyType="return"
+              returnKeyType="default"
               placeholder="Enter your description"
               onSubmitEditing={() => Keyboard.dismiss()}
             />
@@ -348,11 +350,15 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         <Divider />
 
         {renderField("Phone Number", "phone")}
-        <RevealableLabeledText
-          label={"Email"}
-          value={email}
-          onReveal={revealPrivateFields}
-        />
+        {isPersonal ? (
+          <LabeledText label={"Email"} value={email ?? "-"} />
+        ) : (
+          <RevealableLabeledText
+            label={"Email"}
+            value={email ?? "-"}
+            onReveal={revealPrivateFields}
+          />
+        )}
       </ScrollView>
     </View>,
     // Card 2: Schedule

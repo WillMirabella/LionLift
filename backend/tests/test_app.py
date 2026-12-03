@@ -15,8 +15,9 @@ def test_example_route(client):
 def test_expected_routes_exist(client):
     rules = {rule.rule for rule in client.application.url_map.iter_rules()}
     for expected in ("/", "/api/example/", "/api/auth/request-code", "/api/auth/verify",
-                     "/api/auth/set-password", "/api/auth/login", "/api/users/all-locations",
-                     "/api/users/update-user"):
+                     "/api/auth/set-password", "/api/auth/login", "/api/users/",
+                     "/api/users/me", "/api/users/car", "/api/users/update", "/api/users/<int:user_id>",
+                     "/api/contacts/<int:user_id>"):
         assert expected in rules
 
 
