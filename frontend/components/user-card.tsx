@@ -6,6 +6,7 @@
 
 import { View, StyleSheet, Text, Pressable } from "react-native";
 import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
@@ -58,7 +59,16 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             startingLongitude={user["longitude"]}
           />
         </View>}
-        
+
+        {user["car_id"] != null && (
+          <Ionicons
+            name="car-outline"
+            size={28}
+            color={colors.secondary}
+            style={styles(mapMode).driverIcon}
+            accessibilityLabel="Driver"
+          />
+        )}
     </Pressable>
   );
 }
@@ -81,6 +91,10 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     borderRadius: 8,
     marginTop: 16,
     backgroundColor: colors.border,
+  },
+  driverIcon: {
+    alignSelf: "flex-start",
+    marginTop: 12,
   },
   heading: {
     fontSize: 24,
