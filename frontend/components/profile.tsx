@@ -167,7 +167,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           grad_year: cleanValue(draftProfile.gradYear),
           preferred_payment: cleanValue(draftProfile.preferredPayment),
           phone: cleanValue(draftProfile.phone),
-          schedule: draftProfile.schedule_hours,
+          schedule: JSON.stringify(draftProfile.schedule_hours),
           schedule_hours: draftProfile.schedule_hours,
           street: draftProfile.street,
           city: draftProfile.city,
