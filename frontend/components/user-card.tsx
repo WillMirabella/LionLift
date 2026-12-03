@@ -66,7 +66,7 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             )}
         </View>
 
-        <DaySchedule></DaySchedule>
+        <DaySchedule schedule={"schedule_hours" in user ? user.schedule_hours : null} />
         
         {expanded && <View style={styles(mapMode).map}>
           <Map
