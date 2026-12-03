@@ -9,7 +9,8 @@ import {
   Pressable
 } from "react-native";
 import { colors } from "../constants/colors";
-import UserCard from "../components/user-card";
+import UserCard, { openUserProfile } from "../components/user-card";
+import MapUserIcon from "../components/map-user-icon";
 import { shadowStyles } from '../constants/shadow';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from "expo-router";
@@ -45,6 +46,7 @@ export default function Map({isMini = false, startingLatitude, startingLongitude
   const [milesAway, setMilesAway] = useState<Record<number, number | null>>({});
   const [isLoading, setLoading] = useState(true);
   const [self, setSelf] = useState<User | null>(null);
+  const [pictureVersion, setPictureVersion] = useState(() => Date.now());
 
   useFocusEffect(
     useCallback(() => {
@@ -58,6 +60,7 @@ export default function Map({isMini = false, startingLatitude, startingLongitude
 
           setUsers([...fetchedUsers, currentUser].filter((user: any) => user?.latitude != null) as User[]);
           setSelf(currentUser)
+          setPictureVersion(Date.now());
 
           if (currentUser && fetchedUsers.length > 0) {
             const distanceMap = await getAllMilesAway(currentUser, fetchedUsers);
@@ -134,12 +137,16 @@ export default function Map({isMini = false, startingLatitude, startingLongitude
                 latitude: Number(user.latitude),
                 longitude: Number(user.longitude),
               }}
+              onCalloutPress={() =>
+                user.id === self?.id
+                  ? router.navigate("/(app)/personal-profile")
+                  : openUserProfile(user)
+              }
             >
-              <Ionicons
-                name={"person"}
-                size={36}
-                style={{ ...shadowStyles }}
-                color={user.id===self.id ? colors.primary : colors.secondary}
+              <MapUserIcon
+                userId={user.id}
+                color={user.id === self?.id ? colors.primary : colors.secondary}
+                version={pictureVersion}
               />
               <Callout tooltip={false}>
                 <View style={styles.userCardContainer}>

@@ -6,12 +6,12 @@
 
 import { View, StyleSheet, Text, Pressable } from "react-native";
 import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
-import Ionicons from "@expo/vector-icons/Ionicons";
-
+import ProfilePicture from "../components/profile-picture";
 import type { BrowseUser } from "../services/browse-users";
 import type { User } from "../models/user";
 
@@ -24,6 +24,15 @@ type Props = {
 
 
 
+export function openUserProfile(user: object | string) {
+  router.push({
+    pathname: "/(app)/browse/user-profile",
+    params: {
+      user: JSON.stringify(user),
+    },
+  });
+}
+
 export default function UserCard({ user, expanded=false, mapMode=false, milesAway=null}: Props) {
   const match = "match" in user ? user.match : null;
   const matchLabel = typeof match === "number" && Number.isFinite(match) && match >= 0 && match <= 100
@@ -34,39 +43,30 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
     <Pressable 
       style={styles(mapMode).card} 
       accessibilityRole="button"
-      onPress={() => {
-        // navigate to the user profile page using expo router
-        router.push({
-          pathname: "/(app)/browse/user-profile",
-          params: {
-            user: JSON.stringify(user),
-          },
-        });
-      }}
+      disabled={mapMode}
+      onPress={() => openUserProfile(user)}
     >
         <View style={{ flexDirection: "row" }}>
-        <View style={styles(mapMode).profilePicture}>
-          <Ionicons name="person" size={65} color={colors.background} />
-        </View>            
-        <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
+            <View style={styles(mapMode).profilePicture}>
+              <ProfilePicture userId={user["id"]} />
+            </View>
+            <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
-                <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
-                <Text style={styles(mapMode).subheading}>99% match</Text>
-
-        {user.car_id != null && (
-          <View style={styles(mapMode).driverBadge}>
-            <Ionicons
-              name="car"
-              size={16}
-              color={colors.background}
-              accessibilityLabel="Driver"
-            />
-          </View>
+                <Text style={styles(mapMode).subheading}>{milesAway == null ? "Distance unavailable" : `${milesAway} miles away`}</Text>
+                <Text style={styles(mapMode).subheading}>{matchLabel}</Text>
+            </View>
+            {user["car_id"] != null && (
+              <Ionicons
+                name="car-outline"
+                size={28}
+                color={colors.secondary}
+                style={styles(mapMode).driverIcon}
+                accessibilityLabel="Driver"
+              />
             )}
-          </View>
-          </View>
+        </View>
 
-        <DaySchedule></DaySchedule>
+        <DaySchedule schedule={"schedule_hours" in user ? user.schedule_hours : null} />
         
         {expanded && <View style={styles(mapMode).map}>
           <Map
@@ -75,7 +75,6 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
             startingLongitude={"longitude" in user ? user.longitude ?? undefined : undefined}
           />
         </View>}
-        
     </Pressable>
   );
 }
@@ -91,26 +90,21 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     ...(!(mapMode ?? false) && shadowStyles),
   },
   profilePicture: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.border,
-    marginRight: 16,
-    alignItems: "center",
-    justifyContent: "center",
+    marginRight: 16
   },
 
-  driverBadge: {
-  alignSelf: "flex-start",
-  backgroundColor: colors.primary,
-  borderRadius: 10,
-  padding: 4,
-},
   map: {
     minHeight: 300,
     borderRadius: 8,
     marginTop: 16,
     backgroundColor: colors.border,
+  },
+  driverIcon: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: "18%",
+    textAlign: "center",
   },
   heading: {
     fontSize: 24,

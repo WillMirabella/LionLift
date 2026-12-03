@@ -2,7 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { colors } from "../../constants/colors";
 import DayChip from "./day-chip";
 
-export default function DaySchedule() {
+const DAYS = ["M", "T", "W", "Th", "F"];
+
+type Props = {
+  schedule?: ([number, number] | null)[] | null;
+};
+
+export default function DaySchedule({ schedule }: Props) {
   return (
     <View
       style={{
@@ -13,11 +19,9 @@ export default function DaySchedule() {
       }}
       accessibilityRole="button"
     >
-      <DayChip isOn={true}>M</DayChip>
-      <DayChip isOn={false}>T</DayChip>
-      <DayChip isOn={true}>W</DayChip>
-      <DayChip isOn={true}>Th</DayChip>
-      <DayChip isOn={false}>F</DayChip>
+      {DAYS.map((day, index) => (
+        <DayChip key={day} isOn={schedule?.[index] != null}>{day}</DayChip>
+      ))}
     </View>
   );
 }

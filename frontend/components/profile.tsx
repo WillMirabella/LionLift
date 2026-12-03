@@ -23,8 +23,8 @@ import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import IconButton from "../components/buttons/icon-button";
 import Map from "../components/map";
+import ProfilePicture from "../components/profile-picture";
 import { getToken, getCar } from "../services/user-service";
-import Ionicons from "@expo/vector-icons/Ionicons";
 
 // Forgets the login and goes back to sign in. Only changing the screen left
 // the token in place, so the signed-in screens and routes still worked.
@@ -175,7 +175,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
           grad_year: cleanValue(draftProfile.gradYear),
           preferred_payment: cleanValue(draftProfile.preferredPayment),
           phone: cleanValue(draftProfile.phone),
-          schedule: draftProfile.schedule_hours,
+          schedule: JSON.stringify(draftProfile.schedule_hours),
           schedule_hours: draftProfile.schedule_hours,
           street: cleanValue(draftProfile.street),
           city: cleanValue(draftProfile.city),
@@ -354,7 +354,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         {renderField("Phone Number", "phone")}
         <RevealableLabeledText
           label={"Email"}
-          value={email}
+          value={revealedData.email ?? email}
           onReveal={revealPrivateFields}
         />
       </ScrollView>
@@ -480,9 +480,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         >
           {/* Profile Picture */}
           <View style={styles.profilePictureContainer}>
-            <View style={styles.profilePicture}>
-            <Ionicons name="person" size={65} color={colors.background} />
-          </View>
+            <ProfilePicture userId={id} editable={isPersonal} />
           </View>
 
           {/* Editable Profile Name */}
@@ -540,15 +538,6 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     marginRight: 16,
-  },
-
-  profilePicture: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.border,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   heading: {

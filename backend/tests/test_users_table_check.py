@@ -29,7 +29,7 @@ def run_sql(sql, params=()):
 
 # The users table as it was before sign-up was reworked (13 columns)
 OLD_TABLE = """
-    DROP TABLE IF EXISTS contacts;
+    DROP TABLE IF EXISTS contacts, profile_pictures;
     DROP TABLE users;
     CREATE TABLE users (
         id SERIAL PRIMARY KEY, first_name VARCHAR(100), last_name VARCHAR(100), phone VARCHAR(100),
@@ -87,7 +87,7 @@ def test_reordered_table_reads_by_name(client):
     }
     shuffled = list(reversed(USER_COLUMNS))
     definitions = ", ".join(f"{name} {columns.get(name, 'VARCHAR(100)')}" for name in shuffled)
-    run_sql(f"DROP TABLE IF EXISTS contacts; DROP TABLE users; CREATE TABLE users ({definitions});")
+    run_sql(f"DROP TABLE IF EXISTS contacts, profile_pictures; DROP TABLE users; CREATE TABLE users ({definitions});")
     run_sql("INSERT INTO users (email, first_name, last_name, phone, gender, grad_year) "
             "VALUES ('mrd5512@psu.edu', 'Megan', 'Doyle', '2155550177', 'Female', 2027);")
     data = client.get(URL).get_json()
