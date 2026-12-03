@@ -21,20 +21,22 @@ type Props = {
 
 
 
+export function openUserProfile(user: object | string) {
+  router.push({
+    pathname: "/(app)/browse/user-profile",
+    params: {
+      user: JSON.stringify(user),
+    },
+  });
+}
+
 export default function UserCard({ user, expanded=false, mapMode=false, milesAway=0}: Props) {
   return (
     <Pressable 
       style={styles(mapMode).card} 
       accessibilityRole="button"
-      onPress={() => {
-        // navigate to the user profile page using expo router
-        router.push({
-          pathname: "(app)/browse/user-profile",
-          params: {
-            user: JSON.stringify(user),
-          },
-        });
-      }}
+      disabled={mapMode}
+      onPress={() => openUserProfile(user)}
     >
         <View style={{ flexDirection: "row" }}>
             <View style={styles(mapMode).profilePicture}>

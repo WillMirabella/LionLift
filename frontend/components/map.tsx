@@ -9,7 +9,7 @@ import {
   Pressable
 } from "react-native";
 import { colors } from "../constants/colors";
-import UserCard from "../components/user-card";
+import UserCard, { openUserProfile } from "../components/user-card";
 import MapUserIcon from "../components/map-user-icon";
 import { shadowStyles } from '../constants/shadow';
 import { Ionicons } from '@expo/vector-icons';
@@ -123,6 +123,11 @@ export default function Map({isMini = false, startingLatitude = 40.11533, starti
                 latitude: Number(user.latitude),
                 longitude: Number(user.longitude),
               }}
+              onCalloutPress={() =>
+                user.id === self?.id
+                  ? router.navigate("/(app)/personal-profile")
+                  : openUserProfile(user)
+              }
             >
               <MapUserIcon
                 userId={user.id}
