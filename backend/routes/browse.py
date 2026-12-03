@@ -210,6 +210,7 @@ def update_my_profile():
         "city",
         "state",
         "zip",
+        "schedule",
     ]
 
     for field in updatable_fields:
