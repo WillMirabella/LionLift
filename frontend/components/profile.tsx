@@ -15,6 +15,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Carousel } from "react-native-reanimated-carousel";
 import ComplexSchedule from "../components/schedule/complex-schedule";
 import { useState, useEffect } from "react";
+import { signOut } from "../api/session";
+import * as SecureStore from "expo-secure-store";
 import RevealableLabeledText from "../components/revealable-text";
 import { router } from "expo-router";
 import Stepper from "../components/stepper";
@@ -22,8 +24,6 @@ import CustomTextInput from "../components/custom-text-input";
 import IconButton from "../components/buttons/icon-button";
 import Map from "../components/map";
 import { getToken, getCar } from "../services/user-service";
-import { signOut } from "../api/session";
-import * as SecureStore from "expo-secure-store";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 // Forgets the login and goes back to sign in. Only changing the screen left
