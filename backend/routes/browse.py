@@ -8,6 +8,7 @@ from user_search import (UsersTableOutOfDate, approximate_location, parse_sort, 
 from services.location import miles_away as miles_away_service
 from geopy.exc import GeopyError
 from services.location import address_to_lat_long
+from models.car import Car 
 
 # Blueprint for browsing users, with filtering and sorting. It shares the
 # /api/users prefix with routes/users.py but lives in its own file.
@@ -187,6 +188,20 @@ def my_profile():
     user["schedule_hours"] = _schedule_hours(user)
     return jsonify(user)
 
+# Returns the signed-in user's own car
+# Needs the token from /api/auth/login in an Authorization: Bearer header.
+@browse_bp.get("/car")
+def my_car():
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in to see your profile"}), 401
+
+    car_id = user.get("car_id")
+    if not car_id:
+        return jsonify(None), 200
+
+    return jsonify(_car(user)), 200
+
 # Updates the signed-in user's own profile, everything except the email and password.
 # Needs the token from /api/auth/login in an Authorization: Bearer header.
 @browse_bp.post("/update")
@@ -210,6 +225,7 @@ def update_my_profile():
         "city",
         "state",
         "zip",
+        "car_id",
         "schedule",
     ]
 
@@ -227,7 +243,25 @@ def update_my_profile():
     except GeopyError:
         user["latitude"], user["longitude"] = None, None
 
+    raw_driver = data.get("driver")
+    driver = raw_driver is True or str(raw_driver).lower() == "true"
+
+    if driver:
+        make = data.get("car_make")
+        model = data.get("car_model")
+        year = data.get("car_year")
+        color = data.get("car_color")
+
+        existing_car_id = user.get("car_id")
+
+        if existing_car_id and existing_car_id > 0:
+            db.update_car(Car(existing_car_id, make, model, year, color))
+        else:
+            new_car_id = Car(None, make, model, year, color)
+            user["car_id"] = new_car_id.id
+    
     db.update_user(user)
+
     user.pop("password", None)
     user["schedule_hours"] = _schedule_hours(user)
     return jsonify(user)
