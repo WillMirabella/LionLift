@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: "bold",
     marginVertical: 24,
-    position:'absolute'
+    position: "absolute"
   },
   textPressed: {
     color: colors.accent

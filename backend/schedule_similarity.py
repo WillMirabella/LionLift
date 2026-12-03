@@ -1,3 +1,4 @@
+import json
 import math
 import re
 from datetime import time as dt_time
@@ -296,7 +297,7 @@ def parse_schedule(schedule):
         return [None] * DAYS_PER_WEEK
 
     if isinstance(schedule, str):
-        schedule = _split_db_array(schedule)
+        schedule = json.loads(schedule) if schedule.strip().startswith("[") else _split_db_array(schedule)
 
     if not isinstance(schedule, (list, tuple)):
         raise ValueError(f"schedule must be a list of days, got {type(schedule).__name__}")

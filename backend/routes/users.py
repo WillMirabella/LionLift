@@ -18,7 +18,7 @@ def all_locations():
     return db.get_users_locations()
 
 # POST /api/users/update-user   body: { email: "", first_name: "", last_name: "", major: ", graduation_year: "",
-#                                       description: "", street: "", city: "", state: "", zip_code: "", schedule: "", 
+#                                       description: "", street: "", city: "", state: "", zip: "", schedule: "", 
 #                                       driver: "", car_make: "", car_model: "", car_year: "", car_color: ""}
 # updates a user's info
 @users_bp.post('/update-user')
@@ -39,13 +39,13 @@ def update_user():
             data.get('street'), 
             data.get('city'), 
             data.get('state'), 
-            data.get('zip_code')
+            data.get('zip')
         )
     except GeopyError:
         lat, long = None, None
 
     u = User(email, None, data.get('first_name'), data.get('last_name'), None, None, data.get('description'), data.get('graduation_year'), 
-             data.get('major'), data.get('street'), data.get('city'), data.get('state'), data.get('zip_code'), lat, long, data.get('schedule'), None, None)
+             data.get('major'), data.get('street'), data.get('city'), data.get('state'), data.get('zip'), lat, long, data.get('schedule'), None, None)
 
     if(data.get('driver') == "true"): u.make_driver(None, Car(None,data.get('car_make'), data.get('car_model'),data.get('car_year'), data.get('car_color')).id)
     db.update_user(u)

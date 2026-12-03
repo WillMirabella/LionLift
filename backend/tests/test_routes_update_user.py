@@ -24,7 +24,7 @@ class FoundGeocoder:
 def profile(email="abc123@psu.edu", **changes):
     body = {"email": email, "first_name": "Hannah", "last_name": "Okafor", "major": "Biology",
             "graduation_year": "2027", "description": "hi", "street": "1600 Woodland Rd",
-            "city": "Abington", "state": "PA", "zip_code": "19001", "schedule": None, "driver": "false"}
+            "city": "Abington", "state": "PA", "zip": "19001", "schedule": None, "driver": "false"}
     body.update(changes)
     return body
 

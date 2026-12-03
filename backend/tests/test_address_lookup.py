@@ -32,7 +32,7 @@ def sign_up_and_fill_profile(client):
     return client.post(URL, headers={"Authorization": f"Bearer {token}"}, json={
         "email": EMAIL, "first_name": "Kayla", "last_name": "Romano", "major": "Psychology",
         "graduation_year": "2027", "street": "1600 Woodland Rd", "city": "Abington", "state": "PA",
-        "zip_code": "19001", "schedule": None, "driver": "false",
+        "zip": "19001", "schedule": None, "driver": "false",
     })
 
 

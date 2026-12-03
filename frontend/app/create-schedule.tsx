@@ -27,7 +27,8 @@ export default function CreateScheduleScreen() {
     carColor?: string;
   }>();
 
-  const [schedule, setSchedule] = useState(params.schedule ?? "");
+  const [schedule, setSchedule] = useState(params.schedule ?? JSON.stringify([null, null, null, null, null]));
+  let scheduleHours: ([number, number] | null)[] = JSON.parse(schedule);
 
   useEffect(() => {
     if (params.schedule !== undefined) {
@@ -36,21 +37,24 @@ export default function CreateScheduleScreen() {
   }, [params.schedule]);
 
   function handleNext() {
+    // SAVE SCHEDULE HERE
+    const scheduleJson = JSON.stringify(scheduleHours);
     router.navigate({
       pathname: "/create-car",
       params: {
         ...params,
-        schedule: schedule
+        schedule: scheduleJson
       },
     });
   }
 
   function goBack(){
+    const scheduleJson = JSON.stringify(scheduleHours);
     router.navigate({
       pathname: "/create-address",
       params: {
         ...params,
-        schedule: schedule
+        schedule: scheduleJson
       },
     });
   }
@@ -73,7 +77,7 @@ export default function CreateScheduleScreen() {
                   <Text style={styles.heading}>Enter Schedule</Text>
 
                   <View style={styles.map}>
-                    <ComplexSchedule/>
+                    <ComplexSchedule isEditing={true} schedule={scheduleHours} />
                   </View>
 
                 </View>
