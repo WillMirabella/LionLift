@@ -78,6 +78,10 @@ def create_relations():
             last_sent_at TIMESTAMPTZ,
             token_id VARCHAR(64)
         );
+        CREATE TABLE IF NOT EXISTS profile_pictures (
+            user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+            image BYTEA NOT NULL
+        );
     """
     conn = get_connection()
     curr = conn.cursor()
@@ -462,3 +466,24 @@ def reset_password(email, token_id, password_hash):
         conn.rollback()
     conn.close()
     return changed
+
+def save_profile_picture(user_id, image):
+    query = """
+        INSERT INTO profile_pictures (user_id, image)
+        VALUES (%s, %s)
+        ON CONFLICT (user_id) DO UPDATE SET image = EXCLUDED.image;
+    """
+    conn = get_connection()
+    curr = conn.cursor()
+    curr.execute(query,(user_id, psycopg2.Binary(image)))
+    conn.commit()
+    conn.close()
+
+def get_profile_picture(user_id):
+    conn = get_connection()
+    curr = conn.cursor()
+    curr.execute("SELECT image FROM profile_pictures WHERE user_id = %s;", (user_id,))
+    row = curr.fetchone()
+    conn.close()
+
+    return None if row is None else bytes(row[0])

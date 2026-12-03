@@ -1,4 +1,6 @@
-from flask import Blueprint, jsonify, request
+import base64
+
+from flask import Blueprint, Response, jsonify, request
 
 import db
 from schedule_similarity import parse_schedule, schedule_similarity
@@ -16,6 +18,8 @@ browse_bp = Blueprint("browse", __name__, url_prefix="/api/users")
 # Fields left out of the browse list: the password hash, contact info, and the
 # parts of the address that pin down where someone lives (city and state stay)
 PRIVATE_FIELDS = ("password", "phone", "email", "street", "zip")
+
+MAX_PICTURE_BYTES = 1024 * 1024
 
 
 # An out-of-date users table is a server problem (500), but the message says
@@ -230,6 +234,36 @@ def update_my_profile():
     user.pop("password", None)
     user["schedule_hours"] = _schedule_hours(user)
     return jsonify(user)
+
+
+@browse_bp.post("/me/picture")
+def update_my_picture():
+    user = current_user()
+    if user is None:
+        return jsonify({"error": "Sign in to update your picture"}), 401
+
+    data = request.get_json(silent=True) or {}
+    try:
+        image = base64.b64decode(data.get("image"), validate=True)
+    except (AttributeError, TypeError, ValueError):
+        return jsonify({"error": "Picture could not be read"}), 400
+
+    if not image.startswith(b"\xff\xd8\xff"):
+        return jsonify({"error": "Picture must be a JPEG"}), 400
+    if len(image) > MAX_PICTURE_BYTES:
+        return jsonify({"error": "Picture is too large"}), 400
+
+    db.save_profile_picture(user["id"], image)
+    return jsonify({"status": "picture_saved"}), 200
+
+
+@browse_bp.get("/<int:user_id>/picture")
+@login_required
+def user_picture(user_id):
+    image = db.get_profile_picture(user_id)
+    if image is None:
+        return jsonify({"error": "No profile picture"}), 404
+    return Response(image, mimetype="image/jpeg")
 
 
 # The car a user drives as a dict, or None if they don't have one

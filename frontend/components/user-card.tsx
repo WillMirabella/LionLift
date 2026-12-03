@@ -10,6 +10,7 @@ import { colors } from "../constants/colors";
 import DaySchedule from "./schedule/day-schedule";
 import { shadowStyles } from "../constants/shadow";
 import Map from "../components/map"
+import ProfilePicture from "../components/profile-picture";
 
 type Props = {
   user: string
@@ -36,7 +37,9 @@ export default function UserCard({ user, expanded=false, mapMode=false, milesAwa
       }}
     >
         <View style={{ flexDirection: "row" }}>
-            <View style={styles(mapMode).profilePicture}/>
+            <View style={styles(mapMode).profilePicture}>
+              <ProfilePicture userId={user["id"]} />
+            </View>
             <View style={{ flex: 1, justifyContent: "space-between", marginVertical: 8 }}>
                 <Text style={styles(mapMode).heading}>{user["first_name"]} {user["last_name"]}</Text>
                 <Text style={styles(mapMode).subheading}>{milesAway} miles away</Text> 
@@ -69,10 +72,6 @@ const styles = (mapMode: boolean | undefined) => StyleSheet.create({
     ...(!(mapMode ?? false) && shadowStyles),
   },
   profilePicture: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.border,
     marginRight: 16
   },
   map: {

@@ -20,6 +20,7 @@ import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import IconButton from "../components/buttons/icon-button";
 import Map from "../components/map";
+import ProfilePicture from "../components/profile-picture";
 import { getToken } from "../services/user-service";
 
 function handleSignOut() {
@@ -397,7 +398,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         >
           {/* Profile Picture */}
           <View style={styles.profilePictureContainer}>
-            <View style={styles.profilePicture} />
+            <ProfilePicture userId={id} editable={isPersonal} />
           </View>
 
           {/* Editable Profile Name */}
@@ -455,13 +456,6 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     marginRight: 16,
-  },
-
-  profilePicture: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: colors.border,
   },
 
   heading: {
