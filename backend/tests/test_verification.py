@@ -30,8 +30,7 @@ def test_rejects_other_addresses(email):
     assert not is_psu_email(email)
 
 
-# Known gap: control characters inside the address aren't rejected
-@pytest.mark.xfail(reason="line breaks and tabs inside the address are accepted")
+# Line breaks, tabs and other control characters are never part of an address
 @pytest.mark.parametrize("email", ["ab\nc@psu.edu", "ab\tc@psu.edu"])
 def test_rejects_control_characters(email):
     assert not is_psu_email(email)

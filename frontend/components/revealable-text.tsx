@@ -22,7 +22,12 @@ export default function RevealableLabeledText({
 
   const handlePress = async () => {
     if (onReveal) {
-      await onReveal(); 
+      try {
+        await onReveal();
+      } catch {
+        // onReveal already told the user what went wrong; stay hidden
+        return;
+      }
     }
     setRevealed(true)
   };

@@ -8,6 +8,7 @@ import Stepper from "../components/stepper";
 import CustomTextInput from "../components/custom-text-input";
 import BackButton from "../components/buttons/back-button";
 import { getToken } from "../services/user-service";
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
 export default function CreateCarScreen() {
@@ -99,19 +100,25 @@ export default function CreateCarScreen() {
       }
     }
 
-    const token = await getToken();
-    const response = await fetch(`${API_URL}/api/users/update`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
-      },
-      body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, grad_year:params.graduationYear,
-                              street:params.street, city:params.city, state:params.state, zip:params.zipCode, schedule:params.schedule, 
-                              driver:driver, car_make:car.make.trim(), car_model:car.model.trim(), car_year:car.year.trim(), car_color:car.color.trim(),
-      }),
-    });
-    const result = await response.json();
+    let result;
+    try {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/users/update`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+        },
+        body: JSON.stringify({ email: params.email, first_name:params.firstName, last_name:params.lastName, major:params.major, grad_year:params.graduationYear,
+                                street:params.street, city:params.city, state:params.state, zip:params.zipCode, schedule:params.schedule, 
+                                driver:driver, car_make:car.make.trim(), car_model:car.model.trim(), car_year:car.year.trim(), car_color:car.color.trim(),
+        }),
+      });
+      result = await readJson(response);
+    } catch {
+      setErrorText(NETWORK_ERROR);
+      return;
+    }
 
     if (result['error']!=null){
       console.log(result['error']);

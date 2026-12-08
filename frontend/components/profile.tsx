@@ -25,6 +25,7 @@ import IconButton from "../components/buttons/icon-button";
 import Map from "../components/map";
 import ProfilePicture from "../components/profile-picture";
 import { getToken, getCar } from "../services/user-service";
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 
 // Forgets the login and goes back to sign in. Only changing the screen left
 // the token in place, so the signed-in screens and routes still worked.
@@ -190,7 +191,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
         }),
       });
 
-      const updatedUser = await response.json();
+      const updatedUser = await readJson(response);
 
       if (!response.ok) {
         console.error("Failed to update profile:", updatedUser);
@@ -216,6 +217,7 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
       setIsEditing(false);
     } catch (err) {
       console.error("Network error updating profile:", err);
+      Alert.alert("Couldn't save your profile", NETWORK_ERROR);
     }
   };
 
@@ -240,15 +242,27 @@ export default function ProfileScreen({ user, isPersonal = false }: Props) {
   // Shows someone else's contact info and records that you looked. Your own
   // has nothing to record, so it's left out and your info is shown right away.
   const revealPrivateFields = isPersonal ? undefined : async () => {
-    const token = await getToken();
-    const response = await fetch(`${API_URL}/api/contacts/${id}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-    });
-    const result = await response.json();
+    let result;
+    try {
+      const token = await getToken();
+      const response = await fetch(`${API_URL}/api/contacts/${id}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      result = await readJson(response);
+    } catch {
+      result = { error: NETWORK_ERROR };
+    }
+    // A refused reveal (a banned account, a deleted profile, no connection)
+    // used to show "-" as if the person had no email or phone. It now says why
+    // and throws, so the field stays hidden and can be tapped again.
+    if (result.error) {
+      Alert.alert("Couldn't show contact info", result.error);
+      throw new Error(result.error);
+    }
     setRevealedData(result);
   };
   const [revealedData, setRevealedData] = useState<{ email?: string; phone?: string }>({});

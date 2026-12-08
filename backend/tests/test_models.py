@@ -84,14 +84,12 @@ def test_preferred_payment_is_kept():
     assert User("jmb5521@psu.edu", None, preferred_payment="Venmo").preferred_payment == "Venmo"
 
 
-# __init__ no longer sets id, but __str__ and from_db still use it
-@pytest.mark.xfail(raises=AttributeError, reason="User has no id attribute")
+# A new user has an id of None until it's saved
 def test_user_str_works():
     assert "first_name: Joseph" in str(make_user(schedule=[(9, 17)] + [None] * 4))
 
 
-# to_db returns the new id but doesn't keep it on the user
-@pytest.mark.xfail(raises=AttributeError, reason="to_db doesn't set user.id")
+# to_db keeps the new id on the user
 def test_to_db_sets_id(monkeypatch):
     monkeypatch.setattr(db, "insert_user", lambda user: 42)
     user = make_user()
@@ -99,8 +97,7 @@ def test_to_db_sets_id(monkeypatch):
     assert user.id == 42
 
 
-# from_db references an undefined car_id, and reads the row one column off
-@pytest.mark.xfail(raises=NameError, reason="User.from_db uses an undefined car_id")
+# from_db reads the row by column name
 def test_user_from_db(monkeypatch):
     row = (1, "jmb5521@psu.edu", "hash", "Joseph", "Bennett", "215", "male", "hi", 2028, "CS",
            None, None, None, "PA", "19001", "40.1", "-75.1", None, None)
@@ -119,9 +116,8 @@ def test_car_fields_and_str():
     assert "make: Toyota" in text and "color: Black" in text and "capacity: 4" in text
 
 
-# Known bug: from_db still passes all six columns (with color before year)
-# to the five-value constructor, so loading any saved car raises TypeError
-@pytest.mark.xfail(raises=TypeError, reason="Car.from_db passes 6 values to Car(id, make, model, year, color)")
+# from_db maps the row (id, make, model, color, year, capacity) onto the
+# constructor's order (id, make, model, year, color)
 def test_car_from_db(monkeypatch):
     monkeypatch.setattr(db, "get_car_by_id", lambda id: (id, "Honda", "Civic", "White", 2021, 4))
     car = Car.from_db(9)

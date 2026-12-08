@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { colors } from "../constants/colors";
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 import { KeyboardAvoidingView } from "react-native";
 import SmallButton from "../components/buttons/small-button";
 import IconButton from "../components/buttons/icon-button";
@@ -41,11 +42,15 @@ export default function VerifyCodeScreen() {
         body: JSON.stringify({ email: email }),
       });
 
-      const result = await response.json();
-      if (result['error']!=null) console.log(result['error']);
+      const result = await readJson(response);
+      if (result['error']!=null) {
+        console.log(result['error']);
+        setErrorText(result['error']);
+      }
 
     } catch (error) {
       console.error('Error submitting data:', error);
+      setErrorText(NETWORK_ERROR);
     }
   }
 
@@ -59,7 +64,7 @@ export default function VerifyCodeScreen() {
         body: JSON.stringify({ email: email, code: code }),
       });
 
-      const result = await response.json();
+      const result = await readJson(response);
       if (result['error']!=null){
         console.log(result['error']);
         setErrorText(result['error']);
@@ -75,6 +80,7 @@ export default function VerifyCodeScreen() {
         }
     } catch (error) {
       console.error('Error submitting data:', error);
+      setErrorText(NETWORK_ERROR);
     }
   }
 

@@ -55,9 +55,16 @@ def store(monkeypatch, clock):
     def verified(email):
         rows[email].update(verified=True, code_hash=None, expires_at=None)
 
+    def claim(email, max_attempts):
+        if email not in rows or rows[email]["attempts"] >= max_attempts:
+            return False
+        rows[email]["attempts"] += 1
+        return True
+
     monkeypatch.setattr(db, "save_verification_code", save)
     monkeypatch.setattr(db, "get_verification", get)
     monkeypatch.setattr(db, "increment_verification_attempts", increment)
+    monkeypatch.setattr(db, "claim_verification_attempt", claim)
     monkeypatch.setattr(db, "mark_email_verified", verified)
     return rows
 

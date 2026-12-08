@@ -113,8 +113,7 @@ def test_update_user_saves_description():
     assert row_dict(user.id)["description"] == "Leaving at 5 most days"
 
 
-# Known gap: nothing stops two accounts from sharing an email
-@pytest.mark.xfail(reason="users.email has no UNIQUE constraint")
+# Two accounts can't share an email (a unique index on users.email)
 def test_duplicate_email_rejected():
     new_user("same@psu.edu")
     with pytest.raises(Exception):
@@ -154,16 +153,18 @@ def test_no_users_no_locations():
     assert db.get_users_locations() == []
 
 
-# Known privacy bug: each call adds new random noise, so averaging many calls
-# finds a home almost exactly. 400 calls land within about 100 feet.
-@pytest.mark.xfail(reason="location noise is new on every call, so it averages out")
+# Fresh random noise on every call could be averaged away: 400 calls used to
+# land within about 100 feet of the home. Locations are now snapped to the
+# center of a one-mile grid square, so every call gives the same answer and
+# averaging learns nothing finer than the square.
 def test_repeated_requests_dont_reveal_location():
+    from user_search import approximate_location
     new_user("a@psu.edu", latitude=40.1, longitude=-75.1)
-    samples = [db.get_users_locations()[0] for _ in range(400)]
-    mean_lat = sum(lat for lat, _ in samples) / len(samples)
-    mean_lng = sum(lng for _, lng in samples) / len(samples)
-    # Staying more than about a quarter mile off is the goal
-    assert abs(mean_lat - 40.1) > 0.004 or abs(mean_lng + 75.1) > 0.004
+    samples = {db.get_users_locations()[0] for _ in range(50)}
+    assert samples == {approximate_location((40.1, -75.1))}
+    # Another home in the same square gives exactly the same point
+    new_user("b@psu.edu", latitude=40.1002, longitude=-75.1002)
+    assert len(set(db.get_users_locations())) == 1
 
 
 # ---- cars and contacts ----
@@ -241,8 +242,8 @@ def test_full_verification_flow(client, outbox):
     assert db.is_email_verified("abc@psu.edu")
 
 
-# Known bug: a new code resets the attempt counter, allowing 5 guesses per minute forever
-@pytest.mark.xfail(reason="save_verification_code resets attempts to 0 on every resend")
+# After five wrong codes, no new code is sent until the lockout ends, so the
+# count isn't reset and guessing is capped at 5 tries per 15 minutes
 def test_resend_keeps_attempt_count(client, outbox):
     client.post("/api/auth/request-code", json={"email": "abc@psu.edu"})
     code = latest_code(outbox)
@@ -256,9 +257,8 @@ def test_resend_keeps_attempt_count(client, outbox):
     assert db.get_verification("abc@psu.edu")[2] >= 5
 
 
-# Known bug: parallel guesses all read the count before any increment lands.
-# Not strict because it depends on timing.
-@pytest.mark.xfail(strict=False, reason="attempt check and increment are separate steps")
+# Guesses sent at the same moment are each counted in one database step, so
+# no more than the limit get checked
 def test_parallel_guesses_respect_limit(client, outbox):
     from app import app
     client.post("/api/auth/request-code", json={"email": "abc@psu.edu"})

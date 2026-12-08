@@ -1,5 +1,10 @@
 import type { BrowseOptions } from './browse-options';
 
+// The same text as NETWORK_ERROR in api-errors.ts (a test checks they match).
+// It's repeated because this file is also loaded by the Node tests, which
+// can't import another .ts file without its extension.
+export const BROWSE_NETWORK_ERROR = "Couldn't reach the server. Check your connection and try again.";
+
 // Only the public fields needed by Browse, not the full account model.
 export type BrowseUser = {
   id: number;
@@ -27,10 +32,22 @@ export function buildBrowseUrl(baseUrl: string, options: BrowseOptions) {
   return `${baseUrl.replace(/\/+$/, '')}/api/users/${query.size ? `?${query}` : ''}`;
 }
 
+// fetch rejects when the server can't be reached at all; its own message
+// ("Network request failed") doesn't tell the user what to do. A cancelled
+// request is passed on as it is, since the screen ignores those.
+async function get(url: string, signal?: AbortSignal) {
+  try {
+    return await fetch(url, { signal });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error(BROWSE_NETWORK_ERROR);
+  }
+}
+
 export async function fetchBrowseUsers(options: BrowseOptions, signal?: AbortSignal): Promise<BrowseUser[]> {
   const baseUrl = process.env.EXPO_PUBLIC_API_URL;
   if (!baseUrl) throw new Error('The server address is not configured.');
-  const response = await fetch(buildBrowseUrl(baseUrl, options), { signal });
+  const response = await get(buildBrowseUrl(baseUrl, options), signal);
   if (!response.ok) throw new Error(`Could not load users (server error ${response.status}).`);
   const users: unknown = await response.json();
   if (!Array.isArray(users) || !users.every(user =>
@@ -48,7 +65,7 @@ export async function fetchBrowseSelf(signal?: AbortSignal): Promise<BrowseUser>
   const baseUrl = process.env.EXPO_PUBLIC_API_URL;
   if (!baseUrl) throw new Error('The server address is not configured.');
   // The existing app-wide auth fetch wrapper supplies the current session token.
-  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/users/me`, { signal });
+  const response = await get(`${baseUrl.replace(/\/+$/, '')}/api/users/me`, signal);
   if (!response.ok) throw new Error(`Could not load your profile (server error ${response.status}).`);
   const user = await response.json();
   if (!user || typeof user.id !== 'number') throw new Error('The server returned an unexpected profile.');

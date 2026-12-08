@@ -126,7 +126,10 @@ def test_placeholder_address_counts_as_empty(client, save_user, monkeypatch):
 @pytest.mark.db
 def test_long_description(client, save_user):
     save_user(EMAIL)
-    response = update(client, {"description": "x" * 101})
+    response = update(client, {"description": "x" * 501})
     assert response.status_code == 400
-    assert response.get_json()["error"] == "Description can be at most 100 characters"
-    assert update(client, {"description": "x" * 100}).status_code == 200
+    assert response.get_json()["error"] == "Description can be at most 500 characters"
+    assert update(client, {"description": "x" * 500}).status_code == 200
+    # Other text fields hold 100
+    response = update(client, {"major": "x" * 101})
+    assert (response.status_code, response.get_json()["error"]) == (400, "Major can be at most 100 characters")

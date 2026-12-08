@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import Stepper from "../components/stepper";
 import BackButton from "../components/buttons/back-button";
 import { useLocalSearchParams } from 'expo-router';
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 import * as SecureStore from 'expo-secure-store';
 import { setToken } from "../api/session";
 
@@ -35,15 +36,23 @@ export default function SetPasswordScreen() {
     else if(!meetsRequirements(password)) setErrorText("Password must meet requirements");
     else{
       const endpoint = isReset ? "reset-password" : "set-password";
-      const response = await fetch(`${API_URL}/api/auth/${endpoint}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
-        },
-        body: JSON.stringify({ password: password }),
-      });
-      const result = await response.json();
+      let result;
+      try {
+        const response = await fetch(`${API_URL}/api/auth/${endpoint}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+          },
+          body: JSON.stringify({ password: password }),
+        });
+        // An expired sign-up token is answered without an "error" field, which
+        // was taken as success and saved an empty token; readJson adds one
+        result = await readJson(response);
+      } catch {
+        setErrorText(NETWORK_ERROR);
+        return;
+      }
       if (result['error'] != null) {
         console.log(result['error']);
         setErrorText(result['error']);

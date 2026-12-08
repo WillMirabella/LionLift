@@ -1,5 +1,4 @@
 import psycopg2
-import random
 
 # This method establishes a connection with a postgres server
 # It is currently configured to connect to a server on your local machine
@@ -36,16 +35,16 @@ def create_relations():
         );
         CREATE TABLE IF NOT EXISTS users (
             id SERIAL PRIMARY KEY,
-            email VARCHAR(100),
+            email VARCHAR(254),
             password VARCHAR(100),
             first_name VARCHAR(100),
             last_name VARCHAR(100),
             phone VARCHAR(100),
             gender VARCHAR(100),
-            description VARCHAR(100),
+            description VARCHAR(500),
             grad_year INTEGER,
             major VARCHAR(100),
-            schedule VARCHAR(100),
+            schedule TEXT,
             street VARCHAR(100),
             city VARCHAR(100),
             state VARCHAR(100),
@@ -82,12 +81,50 @@ def create_relations():
             user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             image BYTEA NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            email VARCHAR(254) PRIMARY KEY,
+            attempts INTEGER NOT NULL,
+            window_start TIMESTAMPTZ NOT NULL
+        );
     """
     conn = get_connection()
     curr = conn.cursor()
     curr.execute(query)
     conn.commit()
     conn.close()
+    _update_existing_tables()
+
+
+# CREATE TABLE IF NOT EXISTS never changes a table that already exists, so
+# tables made by an earlier version get their changes here. Widening a column
+# keeps its data.
+#   email: 254 characters, the longest address email allows and the size
+#          email_verifications already uses
+#   description: room for a normal-length bio
+#   schedule: a full week written as text times ("9:30 AM") is longer than 100
+def _update_existing_tables():
+    conn = get_connection()
+    curr = conn.cursor()
+    curr.execute("""
+        ALTER TABLE users
+            ALTER COLUMN email TYPE VARCHAR(254),
+            ALTER COLUMN description TYPE VARCHAR(500),
+            ALTER COLUMN schedule TYPE TEXT;
+    """)
+    conn.commit()
+
+    # One account per email. A local database that already has two accounts
+    # with the same email can't get the index until one is removed, so that
+    # case is reported instead of stopping the server.
+    try:
+        curr.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_email_unique ON users (email);")
+        conn.commit()
+    except psycopg2.errors.UniqueViolation:
+        conn.rollback()
+        print("Warning: two accounts share an email, so emails can't be made unique yet. "
+              "Remove the duplicate account and restart.")
+    finally:
+        conn.close()
 
 # Deletes all relations, use with caution
 def clear_relations():
@@ -207,17 +244,17 @@ def get_users_locations():
     rows = curr.fetchall()
     conn.close()
 
-    # Randomize location by about a mile
-    offset = 0.015
-
-    return [
-        (
-            round(float(lat) + random.uniform(-offset, offset), 5),
-            round(float(lng) + random.uniform(-offset, offset), 5),
-        )
-        for lat, lng in rows
-        if lat is not None and lng is not None
-    ]
+    # Each location is snapped to the center of its one-mile grid square. The
+    # result is the same on every call, so, unlike random noise added fresh each
+    # time, it can't be averaged over many calls to find the real location.
+    from user_search import approximate_location
+    locations = []
+    for lat, lng in rows:
+        try:
+            locations.append(approximate_location((float(lat), float(lng))))
+        except (TypeError, ValueError):
+            continue
+    return locations
 
 # Returns every row in the users relation, ordered by id, with the columns in
 # the order of user_search.USER_COLUMNS. The columns are named instead of
@@ -354,6 +391,79 @@ def get_verification(email):
     return row
 
 # Counts a wrong guess against an email's current code
+# Counts one try at a verification code, in a single statement, if fewer than
+# max_attempts have been made. Returns False when the limit was already
+# reached. Because the check and the count are one step, tries sent at the same
+# moment can't all see the count before any of them adds to it.
+# Counts one sign-in attempt for the email and returns True if it may go ahead.
+# Attempts are counted in windows: the first attempt opens a window of
+# window_minutes, and at most max_attempts are allowed until it ends. The first
+# attempt after it ends opens a new window. The count and the check happen in
+# one statement, so requests sent at the same moment can't get past the limit.
+def claim_login_attempt(email, max_attempts, window_minutes):
+    conn = get_connection()
+    try:
+        curr = conn.cursor()
+        curr.execute(
+            """
+            INSERT INTO login_attempts (email, attempts, window_start)
+            VALUES (%s, 1, NOW())
+            ON CONFLICT (email) DO UPDATE SET
+                attempts = CASE
+                    WHEN login_attempts.window_start <= NOW() - make_interval(mins => %s) THEN 1
+                    ELSE login_attempts.attempts + 1
+                END,
+                window_start = CASE
+                    WHEN login_attempts.window_start <= NOW() - make_interval(mins => %s) THEN NOW()
+                    ELSE login_attempts.window_start
+                END
+            RETURNING attempts;
+            """,
+            (email, window_minutes, window_minutes),
+        )
+        attempts = curr.fetchone()[0]
+        conn.commit()
+        return attempts <= max_attempts
+    finally:
+        conn.close()
+
+
+# Forgets the email's sign-in attempts, after a correct password
+def clear_login_attempts(email):
+    conn = get_connection()
+    try:
+        curr = conn.cursor()
+        curr.execute("DELETE FROM login_attempts WHERE email = %s;", (email,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def claim_verification_attempt(email, max_attempts):
+    return _claim_attempt("email_verifications", email, max_attempts)
+
+
+# The same for password reset codes
+def claim_reset_attempt(email, max_attempts):
+    return _claim_attempt("password_resets", email, max_attempts)
+
+
+def _claim_attempt(table, email, max_attempts):
+    conn = get_connection()
+    try:
+        curr = conn.cursor()
+        # table is one of the two names above, never input from a request
+        curr.execute(
+            f"UPDATE {table} SET attempts = attempts + 1 WHERE email = %s AND attempts < %s RETURNING attempts;",
+            (email, max_attempts),
+        )
+        claimed = curr.fetchone() is not None
+        conn.commit()
+        return claimed
+    finally:
+        conn.close()
+
+
 def increment_verification_attempts(email):
     query = """
         UPDATE email_verifications
