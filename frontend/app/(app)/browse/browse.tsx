@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, FlatList, View, StyleSheet, Text } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, FlatList, View, StyleSheet, Text, TextInput } from "react-native";
+import Ionicons from '@expo/vector-icons/Ionicons';
 import UserCard from "../../../components/user-card";
 import UserViewSelector from "../../../components/user-view-selector";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -7,7 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { colors } from "../../../constants/colors";
 import { useFocusEffect } from "expo-router";
 import { screenStyles } from '../../../constants/screen-styles';
-import { defaultBrowseOptions } from "../../../services/browse-options";
+import { defaultBrowseOptions, MAX_SEARCH_LENGTH } from "../../../services/browse-options";
 import { fetchBrowseUsers, fetchBrowseSelf, sortByMilesAway, type BrowseUser } from "../../../services/browse-users";
 import { getMilesAway } from "../../../services/user-service";
 
@@ -22,6 +23,16 @@ export default function BrowseScreen() {
   const [notice, setNotice] = useState('');
   const [retry, setRetry] = useState(0);
 
+  // What's typed in the search box, and the same text once typing pauses.
+  // Searching only after a pause sends one request per search instead of one
+  // per letter; a newer search cancels the one before it (see the abort below).
+  const [search, setSearch] = useState('');
+  const [searchName, setSearchName] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchName(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   useFocusEffect(useCallback(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -33,7 +44,7 @@ export default function BrowseScreen() {
     async function loadData() {
       try {
         const [results, self] = await Promise.all([
-          fetchBrowseUsers(options, signal), fetchBrowseSelf(signal),
+          fetchBrowseUsers({ ...options, name: searchName }, signal), fetchBrowseSelf(signal),
         ]);
         signal.throwIfAborted();
         const hasLocation = self.latitude != null && self.longitude != null &&
@@ -56,7 +67,7 @@ export default function BrowseScreen() {
     }
     loadData();
     return () => controller.abort();
-  }, [options, retry]));
+  }, [options, searchName, retry]));
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -69,6 +80,27 @@ export default function BrowseScreen() {
             <Text style={styles.heading}>Browse</Text>
             <UserViewSelector options={options} onChange={setOptions}
               expanded={expanded} onViewChange={setExpanded} />
+          </View>
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={18} color={colors.secondary} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by name"
+              value={search}
+              onChangeText={setSearch}
+              maxLength={MAX_SEARCH_LENGTH}
+              autoCapitalize="words"
+              autoCorrect={false}
+              returnKeyType="search"
+              onSubmitEditing={() => setSearchName(search.trim())}
+              accessibilityLabel="Search by name"
+            />
+            {search.length > 0 && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10}
+                onPress={() => { setSearch(''); setSearchName(''); }}>
+                <Ionicons name="close-circle" size={18} color={colors.secondary} />
+              </Pressable>
+            )}
           </View>
           <FlatList
             style={screenStyles.screen}
@@ -84,7 +116,9 @@ export default function BrowseScreen() {
                 <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.retry}>
                   <Text>Try again</Text>
                 </Pressable>
-              </> : <Text>No users found. Try changing or resetting your filters.</Text>}
+              </> : <Text>{searchName
+                ? `No one named "${searchName}" matches. Check the spelling or your filters.`
+                : 'No users found. Try changing or resetting your filters.'}</Text>}
             </View>}
           />
         </View>
@@ -108,6 +142,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     marginTop: 24,
     marginBottom: 12,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 24,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    minHeight: 44,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: `${colors.secondary}55`,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 16,
+    paddingVertical: 8,
+    color: colors.primary,
   },
   cardContainer: {
     paddingHorizontal:24

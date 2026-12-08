@@ -24,6 +24,9 @@ export function buildBrowseUrl(baseUrl: string, options: BrowseOptions) {
   if (options.role) query.set('role', options.role);
   if (options.gender) query.set('gender', options.gender);
   if (options.graduationYear) query.set('grad_year', options.graduationYear);
+  // The server ignores case and extra spaces; blank text searches nothing
+  const name = options.name?.trim();
+  if (name) query.set('name', name);
   return `${baseUrl.replace(/\/+$/, '')}/api/users/${query.size ? `?${query}` : ''}`;
 }
 

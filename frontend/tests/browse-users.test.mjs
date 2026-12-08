@@ -16,6 +16,16 @@ test('builds API parameters and clears them for Reset', () => {
   assert.equal(buildBrowseUrl('http://localhost:5000/', defaults), 'http://localhost:5000/api/users/');
 });
 
+test('search text is sent as name, trimmed, and left out when blank', () => {
+  const search = name => new URL(buildBrowseUrl('http://localhost:5000', { ...defaults, name })).searchParams;
+  assert.equal(search('  Ava Delgado ').get('name'), 'Ava Delgado');
+  assert.equal(search('Ó\'Brien & co').get('name'), 'Ó\'Brien & co');
+  for (const blank of [undefined, '', '   ']) assert.equal(search(blank).has('name'), false);
+  // Works alongside the filter menu
+  assert.equal(new URL(buildBrowseUrl('http://x', { ...defaults, role: 'driver', name: 'ava' })).search,
+    '?role=driver&name=ava');
+});
+
 test('handles results, empty lists, failures, and cancellation', async t => {
   const originalUrl = process.env.EXPO_PUBLIC_API_URL;
   t.after(() => {
