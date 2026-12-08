@@ -288,7 +288,11 @@ def update_my_profile():
         return jsonify({"error": "Sign in to update your profile"}), 401
 
     data = request.get_json(silent=True) or {}
-    
+
+    # car_id isn't in this list on purpose. The app sends it back with every
+    # save, but taking it from the request let anyone point their profile at
+    # another user's car and then change that car. The server sets car_id
+    # itself when a driver saves their car below.
     updatable_fields = [
         "first_name",
         "last_name",
@@ -302,7 +306,6 @@ def update_my_profile():
         "city",
         "state",
         "zip",
-        "car_id",
         "schedule",
     ]
 

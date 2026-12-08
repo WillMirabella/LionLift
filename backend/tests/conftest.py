@@ -75,6 +75,17 @@ def _no_bans_without_database(request, monkeypatch):
     monkeypatch.setattr(bans, "_active_bans", lambda: [])
 
 
+# Sign-in counts attempts in the database too. Tests without a database let
+# every attempt through; the limit itself is tested against the real database
+# in test_hardening.py.
+@pytest.fixture(autouse=True)
+def _no_login_limit_without_database(request, monkeypatch):
+    if request.node.get_closest_marker("db") is not None:
+        return
+    monkeypatch.setattr(db, "claim_login_attempt", lambda email, max_attempts, window_minutes: True)
+    monkeypatch.setattr(db, "clear_login_attempts", lambda email: None)
+
+
 # Opens a connection to the named database with the test settings
 def _connect(database):
     return psycopg2.connect(database=database, connect_timeout=3, **DB_SETTINGS)

@@ -81,6 +81,11 @@ def create_relations():
             user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             image BYTEA NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            email VARCHAR(254) PRIMARY KEY,
+            attempts INTEGER NOT NULL,
+            window_start TIMESTAMPTZ NOT NULL
+        );
     """
     conn = get_connection()
     curr = conn.cursor()
@@ -390,6 +395,50 @@ def get_verification(email):
 # max_attempts have been made. Returns False when the limit was already
 # reached. Because the check and the count are one step, tries sent at the same
 # moment can't all see the count before any of them adds to it.
+# Counts one sign-in attempt for the email and returns True if it may go ahead.
+# Attempts are counted in windows: the first attempt opens a window of
+# window_minutes, and at most max_attempts are allowed until it ends. The first
+# attempt after it ends opens a new window. The count and the check happen in
+# one statement, so requests sent at the same moment can't get past the limit.
+def claim_login_attempt(email, max_attempts, window_minutes):
+    conn = get_connection()
+    try:
+        curr = conn.cursor()
+        curr.execute(
+            """
+            INSERT INTO login_attempts (email, attempts, window_start)
+            VALUES (%s, 1, NOW())
+            ON CONFLICT (email) DO UPDATE SET
+                attempts = CASE
+                    WHEN login_attempts.window_start <= NOW() - make_interval(mins => %s) THEN 1
+                    ELSE login_attempts.attempts + 1
+                END,
+                window_start = CASE
+                    WHEN login_attempts.window_start <= NOW() - make_interval(mins => %s) THEN NOW()
+                    ELSE login_attempts.window_start
+                END
+            RETURNING attempts;
+            """,
+            (email, window_minutes, window_minutes),
+        )
+        attempts = curr.fetchone()[0]
+        conn.commit()
+        return attempts <= max_attempts
+    finally:
+        conn.close()
+
+
+# Forgets the email's sign-in attempts, after a correct password
+def clear_login_attempts(email):
+    conn = get_connection()
+    try:
+        curr = conn.cursor()
+        curr.execute("DELETE FROM login_attempts WHERE email = %s;", (email,))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def claim_verification_attempt(email, max_attempts):
     return _claim_attempt("email_verifications", email, max_attempts)
 

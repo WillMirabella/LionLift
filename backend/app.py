@@ -2,7 +2,7 @@ import os
 import secrets
 from datetime import timedelta
 from pathlib import Path
-from flask import Flask
+from flask import Flask, jsonify
 from flask_bcrypt import Bcrypt
 from flask_jwt_extended import JWTManager
 from routes.example import example_bp
@@ -41,6 +41,10 @@ def jwt_secret():
 app.config["JWT_SECRET_KEY"] = jwt_secret()
 # Sign-in tokens last a week, so users aren't signed out every 15 minutes (the default)
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(days=7)
+# Largest request the server reads. The biggest real one is a profile picture:
+# 1 MB of JPEG is about 1.4 MB once base64 encoded. Without a limit, one huge
+# request could use up the server's memory.
+app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
 Bcrypt().init_app(app)
 JWTManager().init_app(app)
 
@@ -49,6 +53,12 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(browse_bp)
 app.register_blueprint(admin_bp)
 app.register_blueprint(contacts_bp)
+
+# Flask's own answer to an oversized request is an HTML page; the app reads JSON
+@app.errorhandler(413)
+def request_too_large(error):
+    return jsonify({"error": "That request is too large"}), 413
+
 
 @app.route("/")
 def hello_world():

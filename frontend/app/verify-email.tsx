@@ -8,6 +8,7 @@ import {
   View,
 } from "react-native";
 import { colors } from "../constants/colors";
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 import CustomTextInput from "../components/custom-text-input";
 import BigButton from "../components/buttons/big-button";
 import { KeyboardAvoidingView } from "react-native";
@@ -47,7 +48,7 @@ export default function VerifyEmailScreen() {
         body: JSON.stringify({ email: normalizedEmail }),
       });
 
-      const result = await response.json();
+      const result = await readJson(response);
       if (result['error']!=null){
         setErrorText(result['error']);
         console.log(result['error']);
@@ -65,6 +66,7 @@ export default function VerifyEmailScreen() {
       }
     } catch (error) {
       console.error('Error submitting data:', error);
+      setErrorText(NETWORK_ERROR);
     }
   }
 

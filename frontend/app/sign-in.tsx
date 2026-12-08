@@ -16,6 +16,7 @@ import Divider from "../components/divider";
 import { KeyboardAvoidingView } from "react-native";
 import * as SecureStore from 'expo-secure-store';
 import { setToken } from "../api/session";
+import { NETWORK_ERROR, readJson } from "../services/api-errors";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -37,12 +38,19 @@ export default function SignInScreen() {
       return;
     };
 
-    const response = await fetch(`${API_URL}/api/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', },
-      body: JSON.stringify({ email: normalizedEmail, password: password }),
-    });
-    const result = await response.json();
+    let result;
+    try {
+      const response = await fetch(`${API_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', },
+        body: JSON.stringify({ email: normalizedEmail, password: password }),
+      });
+      result = await readJson(response);
+    } catch {
+      // No answer from the server, so say so instead of doing nothing
+      setErrorText(NETWORK_ERROR);
+      return;
+    }
     if (result['error'] != null) {
       console.log(result['error']);
       setErrorText(result['error']);

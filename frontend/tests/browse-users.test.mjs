@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBrowseUrl, fetchBrowseUsers, fetchBrowseSelf, sortByMilesAway } from '../services/browse-users.ts';
+import { BROWSE_NETWORK_ERROR, buildBrowseUrl, fetchBrowseUsers, fetchBrowseSelf, sortByMilesAway } from '../services/browse-users.ts';
 
 import { defaultBrowseOptions as defaults, validGraduationYear } from '../services/browse-options.ts';
+import { NETWORK_ERROR, SERVER_ERROR, readJson } from '../services/api-errors.ts';
 
 test('builds API parameters and clears them for Reset', () => {
   const url = new URL(buildBrowseUrl('http://localhost:5000/', {
@@ -33,7 +34,9 @@ test('handles results, empty lists, failures, and cancellation', async t => {
   fetchMock.mock.mockImplementation(async () => Response.json({ users }));
   await assert.rejects(fetchBrowseUsers(defaults), /unexpected user list/);
   fetchMock.mock.mockImplementation(async () => { throw new TypeError('Network unavailable'); });
-  await assert.rejects(fetchBrowseUsers(defaults), /Network unavailable/);
+  // No answer at all gets a message the user can act on
+  await assert.rejects(fetchBrowseUsers(defaults), { message: NETWORK_ERROR });
+  await assert.rejects(fetchBrowseSelf(), { message: NETWORK_ERROR });
   const controller = new AbortController();
   controller.abort();
   fetchMock.mock.mockImplementation(async (_url, { signal }) => {
@@ -75,4 +78,24 @@ test('loads the current profile and reports authentication failures', async t =>
   mock.mock.mockImplementation(async () => new Response('', {status: 401}));
   await assert.rejects(fetchBrowseSelf(), /401/);
   await assert.rejects(fetchBrowseUsers(defaults), /401/);
+});
+
+test('browse shows the same no-connection message as the other screens', () => {
+  assert.equal(BROWSE_NETWORK_ERROR, NETWORK_ERROR);
+});
+
+test('readJson always gives failed requests an error message', async () => {
+  // Normal answers pass through
+  assert.deepEqual(await readJson(Response.json({ token: 't' })), { token: 't' });
+  assert.deepEqual(await readJson(Response.json({ error: 'Invalid credentials' }, { status: 400 })),
+    { error: 'Invalid credentials' });
+  // The sign-in token checks answer {"msg"} with no "error"
+  assert.deepEqual(await readJson(Response.json({ msg: 'Token has expired' }, { status: 401 })),
+    { msg: 'Token has expired', error: SERVER_ERROR });
+  // An HTML error page, an empty body, and JSON that isn't an object
+  assert.deepEqual(await readJson(new Response('<html>502</html>', { status: 502 })), { error: SERVER_ERROR });
+  assert.deepEqual(await readJson(new Response('', { status: 500 })), { error: SERVER_ERROR });
+  assert.deepEqual(await readJson(new Response('<html>ok?</html>', { status: 200 })), { error: SERVER_ERROR });
+  assert.deepEqual(await readJson(Response.json([1, 2])), { error: SERVER_ERROR });
+  assert.deepEqual(await readJson(Response.json({ error: '' }, { status: 413 })), { error: SERVER_ERROR });
 });

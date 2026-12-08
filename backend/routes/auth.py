@@ -53,6 +53,12 @@ LOCKOUT_MESSAGE = f"Too many wrong codes. Please wait {LOCKOUT_MINUTES} minutes 
 TOO_MANY_MESSAGE = f"Too many attempts, please wait {LOCKOUT_MINUTES} minutes and request a new code"
 SUSPENDED_MESSAGE = "This account has been suspended"
 
+# Sign-in attempts allowed per email in each window of LOCKOUT_MINUTES. Without
+# a limit, anyone could try passwords against an account as fast as the server
+# answers.
+MAX_LOGIN_ATTEMPTS = 10
+LOGIN_LOCKOUT_MESSAGE = f"Too many sign-in attempts. Please wait {LOCKOUT_MINUTES} minutes and try again"
+
 
 # Checks a password against our rules, returns an error message or None if it's fine
 # Keep these in sync with the checklist in frontend/app/set-password.tsx
@@ -301,7 +307,16 @@ def login():
     if not isinstance(email, str) or not isinstance(password, str):
         return jsonify({"error": "Enter an email and password"}), 400
 
-    user = db.get_user_by_email(normalize_email(email))
+    email = normalize_email(email)
+    # No account has a longer address (the column holds 254 characters)
+    if len(email) > 254:
+        return jsonify({"error": "Invalid credentials"}), 400
+
+    # Counted before the password is checked, so every check is counted
+    if not db.claim_login_attempt(email, MAX_LOGIN_ATTEMPTS, LOCKOUT_MINUTES):
+        return jsonify({"error": LOGIN_LOCKOUT_MESSAGE}), 429
+
+    user = db.get_user_by_email(email)
 
     # Check the password using Bcrypt
     # An account made without a password (user[2] empty) can't be signed in to
@@ -309,6 +324,7 @@ def login():
         # Checked only after the password, so the ban list can't be probed
         if bans.is_banned(user[1]):
             return jsonify({"error": SUSPENDED_MESSAGE}), 403
+        db.clear_login_attempts(email)
         # Generate an access token for the frontend
         access_token = create_access_token(identity=user[1])
         return jsonify({"token": access_token}), 200
