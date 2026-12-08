@@ -31,6 +31,7 @@ def memory_db(monkeypatch):
     monkeypatch.setattr(db, "save_verification_code", save)
     monkeypatch.setattr(db, "get_verification", lambda email: tuple(rows[email]) if email in rows else None)
     monkeypatch.setattr(db, "increment_verification_attempts", lambda email: None)
+    monkeypatch.setattr(db, "claim_verification_attempt", lambda email, max_attempts: email in rows)
     monkeypatch.setattr(db, "mark_email_verified", lambda email: None)
     monkeypatch.setattr(auth, "send_email", lambda to, subject, body: None)
 
@@ -81,10 +82,9 @@ def test_account_bodies_never_crash(client, memory_db, route, body):
     check_response(client.post(route, json=body))
 
 
-# Known bug: a body that is JSON but not an object, like [] or 5, crashes
-# with AttributeError ('list' object has no attribute 'get') and gives a 500
-# (The newer set-password checks the sign-up token first, so it answers 401)
-@pytest.mark.xfail(raises=AttributeError, reason="request.get_json() is assumed to be a dict")
+# A body that is JSON but not an object, like [] or 5, gets a 400 instead of
+# crashing on data.get
+# (set-password checks the sign-up token first, so it answers 401)
 @pytest.mark.parametrize("route", [route for route in ALL_ROUTES if not (NEW_SIGNUP and route == "/api/auth/set-password")])
 @pytest.mark.parametrize("body", [["abc123@psu.edu"], 5, "abc123@psu.edu", True])
 def test_json_that_is_not_an_object_is_400(client, memory_db, route, body):
@@ -149,11 +149,9 @@ def test_odd_codes_are_rejected_cleanly(client, memory_db, code):
 
 
 # Deeply nested JSON must not crash the server.
-# Known bug on Python 3.11 and older: Python's JSON reader runs out of
-# recursion depth, and since get_json(silent=True) only catches bad JSON, the
-# request crashes with a 500. Python 3.12 and newer reject it cleanly.
-@pytest.mark.xfail(sys.version_info < (3, 12), raises=RecursionError,
-                   reason="deep JSON raises RecursionError on Python 3.11 and older")
+# On Python 3.11 and older, Python's JSON reader runs out of recursion depth
+# on this, and get_json(silent=True) only catches badly formed JSON, so the
+# routes catch RecursionError themselves
 def test_deeply_nested_json(client, memory_db):
     body = '{"email": ' + "[" * 5000 + "]" * 5000 + "}"
     check_response(client.post("/api/auth/request-code", data=body, content_type="application/json"))

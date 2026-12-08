@@ -42,10 +42,13 @@ def test_to_hours_rejects(value):
         to_hours(value)
 
 
-# Known bug: text that looks like a decimal is read as decimal hours
-@pytest.mark.xfail(reason="'9.30' is read as 9.3 hours (9:18), not 9:30")
-def test_to_hours_dot_separated_minutes():
-    assert to_hours("9.30") == 9.5
+# Text that looks like a decimal is decimal hours, never hours.minutes:
+# schedules are stored that way, e.g. (9.5,15.25) is 9:30 to 15:15, so reading
+# "15.25" as 15:25 would change saved schedules. 9:30 is written "9:30".
+def test_to_hours_dot_is_decimal_hours():
+    assert to_hours("9.30") == pytest.approx(9.3)
+    assert to_hours("15.25") == 15.25
+    assert to_hours("9:30") == 9.5
 
 
 # ---- parse_day ----

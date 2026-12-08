@@ -23,6 +23,8 @@ class User:
         self.longitude = longitude
         self.preferred_payment = preferred_payment
         self.car_id = car_id
+        # Set once the user is saved (to_db) or loaded (from_db)
+        self.id = None
 
     def __str__(self):
         # Format schedule
@@ -80,11 +82,30 @@ class User:
     # Creates a user object from a row of the db
     @classmethod
     def from_db(cls, id):
+        # Imported here because user_search would otherwise be loaded with this module
+        from schedule_similarity import parse_schedule
+        from user_search import row_to_user
+
         row = db.get_user_by_id(id)
-        new_user = User(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12], row[13], row[14], row[15], row[16])
-        if(car_id!=None): new_user.make_driver(row[17], row[18])
+        if row is None:
+            return None
+        # Read by column name, so the order of the columns doesn't matter
+        data = row_to_user(row)
+        schedule = data["schedule"]
+        try:
+            schedule = parse_schedule(schedule) if schedule is not None else None
+        except ValueError:
+            pass
+        new_user = User(
+            data["email"], data["password"], data["first_name"], data["last_name"], data["phone"],
+            data["gender"], data["description"], data["grad_year"], data["major"], data["street"],
+            data["city"], data["state"], data["zip"], data["latitude"], data["longitude"], schedule,
+            data["preferred_payment"], data["car_id"],
+        )
+        new_user.id = data["id"]
         return new_user
 
     # Adds a newly created user to the db and returns its id
     def to_db(self):
-        return db.insert_user(self)
+        self.id = db.insert_user(self)
+        return self.id

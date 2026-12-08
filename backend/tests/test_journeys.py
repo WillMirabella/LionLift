@@ -21,9 +21,6 @@ from tests.test_system import call, code_for, outbox, server  # noqa: F401 (fixt
 #   bans              admin bans an account -> it can't contact or be contacted
 #   tokens            which tokens the server accepts as a login
 #
-# Behavior that is wrong today is recorded as an expected failure (xfail) with
-# the reason, so it stays documented and the run fails once it's fixed (the
-# marker then has to come off; see xfail_strict in pytest.ini).
 
 pytestmark = [pytest.mark.db, pytest.mark.system]
 
@@ -265,8 +262,7 @@ def test_banned_account_cant_contact_or_be_contacted(server, outbox, geocoder):
     assert [c["first_name"] for c in call(server, "GET", "/api/contacts/", token=rider)[1]["sent"]] == ["Ben"]
 
 
-# bans.ensure_not_banned exists for sign-in and sign-up, but nothing calls it
-@pytest.mark.xfail(strict=True, reason="login doesn't check the ban list")
+# A banned account can't sign in, even with the right password
 def test_banned_account_cant_log_in(server, outbox, geocoder):
     sign_up(server, outbox, DRIVER)
     ban(server, DRIVER["email"])
@@ -274,7 +270,7 @@ def test_banned_account_cant_log_in(server, outbox, geocoder):
     assert status in (400, 403)
 
 
-@pytest.mark.xfail(strict=True, reason="request-code doesn't check the ban list")
+# A banned email can't start signing up again
 def test_banned_email_cant_sign_up(server, outbox):
     ban(server, "bad1234@psu.edu")
     status, _ = call(server, "POST", "/api/auth/request-code", {"email": "bad1234@psu.edu"})
@@ -282,12 +278,16 @@ def test_banned_email_cant_sign_up(server, outbox):
     assert outbox == []
 
 
-@pytest.mark.xfail(strict=True, reason="the browse list doesn't hide banned accounts")
+# Banned accounts drop out of browse and their profile looks missing
 def test_banned_account_is_hidden_from_browse(server, outbox, geocoder):
     rider = sign_up(server, outbox, RIDER)
-    sign_up(server, outbox, DRIVER)
+    driver = sign_up(server, outbox, DRIVER)
+    ben_id = user_id(server, driver)
     ban(server, DRIVER["email"])
     assert browse(server, rider)[1] == []
+    assert call(server, "GET", f"/api/users/{ben_id}", token=rider)[0] == 404
+    unban(server, DRIVER["email"])
+    assert [user["first_name"] for user in browse(server, rider)[1]] == ["Ben"]
 
 
 # ---- tokens ----
@@ -303,10 +303,8 @@ def test_expired_login_token_is_refused(server, outbox, geocoder):
     assert call(server, "GET", "/api/users/", token=expired)[0] == 401
 
 
-# The sign-up and reset tokens are only meant for set-password and
-# reset-password, but the user routes don't check a token's purpose, so for
-# their 10 to 15 minutes they also work as a login
-@pytest.mark.xfail(strict=True, reason="the user routes accept sign-up and reset tokens as a login")
+# The sign-up and reset tokens only work for set-password and reset-password,
+# not as a login
 @pytest.mark.parametrize("purpose", ["signup", "reset"])
 def test_sign_up_and_reset_tokens_are_not_logins(server, outbox, geocoder, purpose):
     sign_up(server, outbox, RIDER)

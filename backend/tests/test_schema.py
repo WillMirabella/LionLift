@@ -98,23 +98,20 @@ def test_car_id_must_exist():
         db.insert_user(user)
 
 
-# ---- known size limits (recorded, not fixed here) ----
+# ---- size limits ----
 
-# Known issue: descriptions are VARCHAR(100), so a normal-length bio can't be saved
-@pytest.mark.xfail(raises=psycopg2.errors.StringDataRightTruncation, reason="users.description is VARCHAR(100)")
+# Descriptions hold a normal-length bio (VARCHAR(500))
 def test_bio_longer_than_100_characters():
     _save_user(description="I commute from Jenkintown and can usually leave by 5. " * 3)
 
 
-# Known issue: a full week of times like "9:30 AM" is about 140 characters stored,
-# but users.schedule is VARCHAR(100)
-@pytest.mark.xfail(raises=psycopg2.errors.StringDataRightTruncation, reason="users.schedule is VARCHAR(100)")
+# A full week of times like "9:30 AM" is about 140 characters stored, so
+# users.schedule is TEXT
 def test_full_week_of_text_times_fits():
     _save_user(schedule=[("9:30 AM", "5:00 PM")] * 5)
 
 
-# Known issue: sign-in accepts emails up to 254 characters, but users.email is VARCHAR(100)
-@pytest.mark.xfail(raises=psycopg2.errors.StringDataRightTruncation, reason="users.email is VARCHAR(100), email_verifications.email is 254")
+# Sign-up accepts emails up to 254 characters, and so does users.email
 def test_long_verified_email_can_make_an_account():
     email = "a" * 120 + "@psu.edu"
     db.save_verification_code(email, "0" * 64, None)

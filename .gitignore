@@ -7,3 +7,5 @@ __pycache__/
 .pytest_cache/
 .coverage
 coverage.md
+# The local login token signing key (see backend/app.py)
+instance/

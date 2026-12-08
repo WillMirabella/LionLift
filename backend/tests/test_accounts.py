@@ -124,13 +124,12 @@ def test_unverified_email_cannot_sign_up(client, users):
     assert users == {}
 
 
-@pytest.mark.xfail(reason="set-password doesn't check for a @psu.edu address")
+# set-password checks the address too, not only request-code
 def test_non_psu_email_cannot_sign_up(client, users):
     assert sign_up(client, email="someone@gmail.com").status_code == 400
 
 
-# A password with no special character gets the wrong message
-@pytest.mark.xfail(reason="the special-character rule reports 'upper and lower case'")
+# A password with no special character is told it needs one
 def test_missing_special_character_message(client, users):
     assert "special" in sign_up(client, password="abcdefgh1").get_json()["error"]
 
@@ -158,15 +157,15 @@ def test_email_that_is_not_text_is_400(client, monkeypatch, route):
     assert looked_up == []
 
 
-# Users created without a password (example.py does this) crash login
-@pytest.mark.xfail(raises=(TypeError, ValueError), reason="check_password_hash gets None")
+# Users created without a password (example.py does this) can't sign in, and
+# login answers 400 instead of crashing
 def test_login_for_user_without_password_is_400(client, monkeypatch):
     monkeypatch.setattr(db, "get_user_by_email", lambda email: (1, email, None))
     assert client.post(LOGIN, json={"email": EMAIL, "password": GOOD}).status_code == 400
 
 
-# The signing key is written in app.py, so anyone with the code can make tokens
-@pytest.mark.xfail(reason="JWT_SECRET_KEY is hardcoded and under 32 bytes")
+# The signing key is never the old placeholder written in app.py, and is long
+# enough (at least 32 characters) that it can't be guessed
 def test_jwt_secret_is_not_the_placeholder(client):
     secret = client.application.config["JWT_SECRET_KEY"]
     assert secret != "secret-string-change-this-later" and len(secret) >= 32

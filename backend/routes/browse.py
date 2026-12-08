@@ -2,6 +2,7 @@ import base64
 
 from flask import Blueprint, Response, jsonify, request
 
+import bans
 import db
 import json
 from schedule_similarity import DAYS_PER_WEEK, parse_schedule, schedule_similarity, to_hours
@@ -203,7 +204,10 @@ def browse_users():
 
     # Outside the try, so a problem with the stored data is a server error (500),
     # not blamed on the request
+    # Banned accounts are left out of the list
+    banned = bans.banned_emails()
     users = [_with_approximate_location(row_to_user(row)) for row in db.get_all_users()]
+    users = [user for user in users if not bans.in_banned(user["email"], banned)]
 
     try:
         results = search_users(users, filters, order, origin)
@@ -247,8 +251,10 @@ def my_car():
 
     return jsonify(_car(user)), 200
 
-# The size of the VARCHAR(100) text columns in the users table
+# The size of the VARCHAR(100) text columns in the users table, and of the
+# description, which holds a longer bio (VARCHAR(500))
 MAX_TEXT_LENGTH = 100
+MAX_DESCRIPTION_LENGTH = 500
 
 
 # A user's address as a tuple of (street, city, state, zip), for telling
@@ -304,9 +310,10 @@ def update_my_profile():
     # anything longer made the save fail with a server error
     for field in updatable_fields:
         value = data.get(field)
-        if isinstance(value, str) and len(value) > MAX_TEXT_LENGTH and field != "schedule":
+        limit = MAX_DESCRIPTION_LENGTH if field == "description" else MAX_TEXT_LENGTH
+        if isinstance(value, str) and len(value) > limit and field != "schedule":
             label = field.replace("_", " ").capitalize()
-            return jsonify({"error": f"{label} can be at most {MAX_TEXT_LENGTH} characters"}), 400
+            return jsonify({"error": f"{label} can be at most {limit} characters"}), 400
 
     old_address = _address(user)
 
@@ -405,7 +412,8 @@ def _car(user):
 @login_required
 def user_profile(user_id):
     row = db.get_user_by_id(user_id)
-    if row is None:
+    # A banned account looks the same as a missing one
+    if row is None or bans.is_banned(row_to_user(row)["email"]):
         return jsonify({"error": "User not found"}), 404
 
     user = _with_approximate_location(row_to_user(row))

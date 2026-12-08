@@ -24,7 +24,11 @@ class Car:
     def from_db(cls, id):
         row = db.get_car_by_id(id)
         if(row==None): return None
-        new_car = Car(row[0], row[1], row[2], row[3], row[4], row[5])
+        # Rows are (id, make, model, color, year, capacity); Car takes (id, make, model, year, color)
+        car_id, make, model, color, year, capacity = row
+        new_car = Car(car_id, make, model, year, color)
+        if capacity is not None:
+            new_car.capacity = capacity
         return new_car
 
     # Adds a newly created car to the db and returns its id

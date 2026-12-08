@@ -250,8 +250,8 @@ def test_edit_and_save_your_profile(server, outbox, geocoder):
 
     # Text longer than the database holds gets a message the app can show
     status, body = call(server, "POST", "/api/users/update",
-                        profile_save(moved, description="x" * 101), token=token)
-    assert status == 400 and body["error"] == "Description can be at most 100 characters"
+                        profile_save(moved, description="x" * 501), token=token)
+    assert status == 400 and body["error"] == "Description can be at most 500 characters"
     assert call(server, "GET", "/api/users/me", token=token)[1]["description"] == "Leaving campus at 5 most days"
 
 

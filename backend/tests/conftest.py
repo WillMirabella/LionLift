@@ -62,6 +62,19 @@ def _no_real_geocoding(monkeypatch):
     monkeypatch.setattr(location, "Nominatim", NoGeocoder)
 
 
+# Sign-up, sign-in and browsing check the ban list in the database. Tests that
+# run without a database (not marked db) already fake the routes' other
+# database calls, so they get an empty ban list the same way. Tests marked db
+# use the real list.
+@pytest.fixture(autouse=True)
+def _no_bans_without_database(request, monkeypatch):
+    if request.node.get_closest_marker("db") is not None:
+        return
+    import bans
+    monkeypatch.setattr(bans, "_active_ban", lambda email: None)
+    monkeypatch.setattr(bans, "_active_bans", lambda: [])
+
+
 # Opens a connection to the named database with the test settings
 def _connect(database):
     return psycopg2.connect(database=database, connect_timeout=3, **DB_SETTINGS)

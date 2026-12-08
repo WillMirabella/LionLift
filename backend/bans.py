@@ -142,6 +142,21 @@ def is_banned(email):
     return _active_ban(email) is not None
 
 
+# The canonical emails of every current ban, read in one query, for checking
+# many users at once (the browse list)
+def banned_emails():
+    return {row[0] for row in _active_bans()}
+
+
+# True if the email is in a set from banned_emails(). An email that can't be
+# put in canonical form can't be on the list.
+def in_banned(email, banned):
+    try:
+        return canonical_email(email) in banned
+    except ValueError:
+        return False
+
+
 # Raises BannedError if the email is banned. Sign-in and sign-up can call this
 # (or is_banned) to turn banned people away.
 def ensure_not_banned(email):

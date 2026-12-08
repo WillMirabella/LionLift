@@ -1,3 +1,4 @@
+import bans
 import db
 from models.user import User
 
@@ -9,6 +10,7 @@ from flask_jwt_extended import JWTManager, create_access_token, decode_token, ge
 from services.email_sender import send_email
 from services.verification import (
     CODE_EXPIRY_MINUTES,
+    LOCKOUT_MINUTES,
     MAX_ATTEMPTS,
     RESEND_COOLDOWN_SECONDS,
     check_code,
@@ -28,6 +30,30 @@ SIGNUP_TOKEN_MINUTES = 15
 RESET_TOKEN_MINUTES = 10
 
 
+# The request's JSON body as a dict. A body that isn't a JSON object (a list,
+# a number, a string) is treated as empty, so the route answers 400 instead of
+# crashing on data.get.
+def _json_body():
+    try:
+        data = request.get_json(silent=True)
+    # Very deeply nested JSON runs Python 3.11 and older out of recursion depth
+    # (silent=True only catches badly formed JSON)
+    except RecursionError:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+# True if a wrong-code lockout is still running for this record
+def _locked_out(attempts, last_sent_at, now):
+    return (attempts >= MAX_ATTEMPTS and last_sent_at is not None
+            and now - last_sent_at < timedelta(minutes=LOCKOUT_MINUTES))
+
+
+LOCKOUT_MESSAGE = f"Too many wrong codes. Please wait {LOCKOUT_MINUTES} minutes and try again"
+TOO_MANY_MESSAGE = f"Too many attempts, please wait {LOCKOUT_MINUTES} minutes and request a new code"
+SUSPENDED_MESSAGE = "This account has been suspended"
+
+
 # Checks a password against our rules, returns an error message or None if it's fine
 # Keep these in sync with the checklist in frontend/app/set-password.tsx
 def password_error(password):
@@ -35,10 +61,10 @@ def password_error(password):
         return "Password must be at least 8 characters long"
     if not (re.search(r"[A-Za-z]", password) and re.search(r"\d", password)):
         return "Password must contain letters and numbers"
-    if not (re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)):
-        return "Password must contain upper and lower case"
     if not re.search(r"[^a-zA-Z0-9 ]", password):
         return "Password must contain a special character ($, !, @, #)"
+    if not (re.search(r"[a-z]", password) and re.search(r"[A-Z]", password)):
+        return "Password must contain upper and lower case"
     return None
 
 
@@ -67,7 +93,7 @@ def get_purpose_claims(purpose):
 # emails a 6-digit code to the user (also used to resend a code)
 @auth_bp.post("/request-code")
 def request_code():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     email = data.get("email")
     if not isinstance(email, str):
         return jsonify({"error": "Email is required"}), 400
@@ -75,11 +101,15 @@ def request_code():
     email = normalize_email(email)
     if not is_psu_email(email):
         return jsonify({"error": "Please use your @psu.edu email"}), 400
+    if bans.is_banned(email):
+        return jsonify({"error": SUSPENDED_MESSAGE}), 403
 
     now = datetime.now(timezone.utc)
     record = db.get_verification(email)
     if record is not None:
         code_hash, expires_at, attempts, last_sent_at, verified = record
+        if _locked_out(attempts, last_sent_at, now):
+            return jsonify({"error": LOCKOUT_MESSAGE}), 429
         # verified but no account means they never finished signing up, so let them get a new code
         if verified and db.get_user_by_email(email):
             return jsonify({"status": "already_verified"}), 200
@@ -106,7 +136,7 @@ def request_code():
 # checks the code and marks the email as verified
 @auth_bp.post("/verify")
 def verify():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     email = data.get("email")
     code = data.get("code")
     if not isinstance(email, str) or not isinstance(code, str):
@@ -120,13 +150,14 @@ def verify():
     code_hash, expires_at, attempts, last_sent_at, verified = record
     if code_hash is None:
         return jsonify({"error": "No code was requested for this email"}), 400
-    if attempts >= MAX_ATTEMPTS:
-        return jsonify({"error": "Too many attempts, please request a new code"}), 400
     if expires_at is None or datetime.now(timezone.utc) > expires_at:
         return jsonify({"error": "Code expired, please request a new one"}), 400
+    # Counts this try before the code is checked, in one database step, so
+    # guesses sent at the same moment can't all get in under the limit
+    if not db.claim_verification_attempt(email, MAX_ATTEMPTS):
+        return jsonify({"error": TOO_MANY_MESSAGE}), 400
 
     if not check_code(code.strip(), code_hash):
-        db.increment_verification_attempts(email)
         return jsonify({"error": "Incorrect code"}), 400
 
     db.mark_email_verified(email)
@@ -144,8 +175,12 @@ def set_password():
     if claims is None:
         return jsonify({"error": "Your verification expired, please verify your email again"}), 401
     email = claims["sub"]
+    if not isinstance(email, str) or not is_psu_email(email):
+        return jsonify({"error": "Please use your @psu.edu email"}), 400
+    if bans.is_banned(email):
+        return jsonify({"error": SUSPENDED_MESSAGE}), 403
 
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     password = data.get("password")
     error = password_error(password)
     if error:
@@ -167,7 +202,7 @@ def set_password():
 # always says code_sent for a valid psu email, so this can't be used to find out who has an account
 @auth_bp.post("/request-reset")
 def request_reset():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     email = data.get("email")
     if not isinstance(email, str):
         return jsonify({"error": "Email is required"}), 400
@@ -182,7 +217,9 @@ def request_reset():
     now = datetime.now(timezone.utc)
     record = db.get_reset(email)
     if record is not None:
-        last_sent_at = record[3]
+        attempts, last_sent_at = record[2], record[3]
+        if _locked_out(attempts, last_sent_at, now):
+            return jsonify({"error": LOCKOUT_MESSAGE}), 429
         if last_sent_at is not None and now - last_sent_at < timedelta(seconds=RESEND_COOLDOWN_SECONDS):
             return jsonify({"error": "Please wait a minute before requesting another code"}), 429
 
@@ -207,7 +244,7 @@ def request_reset():
 # checks the reset code and returns a one-time token for /reset-password
 @auth_bp.post("/verify-reset")
 def verify_reset():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     email = data.get("email")
     code = data.get("code")
     if not isinstance(email, str) or not isinstance(code, str):
@@ -219,13 +256,13 @@ def verify_reset():
         return jsonify({"error": "No code was requested for this email"}), 400
 
     code_hash, expires_at, attempts, last_sent_at, token_id = record
-    if attempts >= MAX_ATTEMPTS:
-        return jsonify({"error": "Too many attempts, please request a new code"}), 400
     if expires_at is None or datetime.now(timezone.utc) > expires_at:
         return jsonify({"error": "Code expired, please request a new one"}), 400
+    # Counted before the check, in one step, the same as verify
+    if not db.claim_reset_attempt(email, MAX_ATTEMPTS):
+        return jsonify({"error": TOO_MANY_MESSAGE}), 400
 
     if not check_code(code.strip(), code_hash):
-        db.increment_reset_attempts(email)
         return jsonify({"error": "Incorrect code"}), 400
 
     token = make_purpose_token(email, "reset", RESET_TOKEN_MINUTES)
@@ -242,7 +279,7 @@ def reset_password():
     if claims is None:
         return jsonify({"error": "Your reset expired, please request a new code"}), 401
 
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     password = data.get("password")
     error = password_error(password)
     if error:
@@ -257,7 +294,7 @@ def reset_password():
 
 @auth_bp.post("/login")
 def login():
-    data = request.get_json(silent=True) or {}
+    data = _json_body()
     email = data.get("email")
     password = data.get("password")
 
@@ -267,7 +304,11 @@ def login():
     user = db.get_user_by_email(normalize_email(email))
 
     # Check the password using Bcrypt
-    if user and bcrypt.check_password_hash(user[2], password):
+    # An account made without a password (user[2] empty) can't be signed in to
+    if user and user[2] and bcrypt.check_password_hash(user[2], password):
+        # Checked only after the password, so the ban list can't be probed
+        if bans.is_banned(user[1]):
+            return jsonify({"error": SUSPENDED_MESSAGE}), 403
         # Generate an access token for the frontend
         access_token = create_access_token(identity=user[1])
         return jsonify({"token": access_token}), 200

@@ -37,6 +37,14 @@ class FakeStore:
         if email in self.rows:
             self.rows[email]["attempts"] += 1
 
+    # Same as claim_verification_attempt: counts a try unless the limit is reached
+    def claim(self, email, max_attempts):
+        row = self.rows.get(email)
+        if row is None or row["attempts"] >= max_attempts:
+            return False
+        row["attempts"] += 1
+        return True
+
     def mark_verified(self, email):
         if email in self.rows:
             self.rows[email].update(verified=True, code_hash=None, expires_at=None)
@@ -48,6 +56,7 @@ def store(monkeypatch):
     monkeypatch.setattr(db, "save_verification_code", fake.save)
     monkeypatch.setattr(db, "get_verification", fake.get)
     monkeypatch.setattr(db, "increment_verification_attempts", fake.increment)
+    monkeypatch.setattr(db, "claim_verification_attempt", fake.claim)
     monkeypatch.setattr(db, "mark_email_verified", fake.mark_verified)
     return fake
 
