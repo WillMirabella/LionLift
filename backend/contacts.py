@@ -36,16 +36,32 @@ def contacted_at(sender_id, receiver_id):
 # Records that sender contacted receiver, unless they already had.
 # Returns (when it was first recorded, whether this call recorded it).
 def record_contact(sender_id, receiver_id, method=REVEAL):
-    earlier = contacted_at(sender_id, receiver_id)
-    if earlier is not None:
-        return earlier, False
+    conn = db.get_connection()
+    try:
+        curr = conn.cursor()
+        # Several taps can arrive at once. Without a lock, each could find no
+        # earlier contact and each insert one. This lock on the pair is held
+        # until the transaction ends, so the taps take turns; it works across
+        # server processes and needs no change to the existing table.
+        curr.execute("SELECT pg_advisory_xact_lock(%s, %s);", (sender_id, receiver_id))
+        curr.execute(
+            "SELECT datetime FROM contacts WHERE sender = %s AND receiver = %s ORDER BY id LIMIT 1;",
+            (sender_id, receiver_id),
+        )
+        earlier = curr.fetchone()
+        if earlier is not None:
+            conn.commit()
+            return earlier[0], False
 
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    _run(
-        "INSERT INTO contacts (sender, receiver, method, datetime) VALUES (%s, %s, %s, %s);",
-        (sender_id, receiver_id, method, now),
-    )
-    return now, True
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        curr.execute(
+            "INSERT INTO contacts (sender, receiver, method, datetime) VALUES (%s, %s, %s, %s);",
+            (sender_id, receiver_id, method, now),
+        )
+        conn.commit()
+        return now, True
+    finally:
+        conn.close()
 
 
 # The people this user has contacted ("sent") or been contacted by
